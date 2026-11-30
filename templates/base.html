@@ -8,12 +8,13 @@
   <link rel="stylesheet" href="{% static 'css/piket.css' %}">
   {% block skrip %}{% endblock %}
 </head>
-<body>
+<body{% block atribut_badan %}{% endblock %}>
   {% block lewati %}<a class="lewati" href="#utama">Lewati ke isi</a>{% endblock %}
   {% if mode_simulasi %}<div class="mode"><div class="lebar">Mode simulasi</div></div>{% endif %}
   <header class="bilah">
     <div class="lebar bilah-isi">
-      <a class="nama" href="{% url 'beranda' %}">Piket Kantor</a>
+      {% if user.is_active and user.is_staff %}
+      <a class="nama" href="{% url 'dashboard' %}">Piket Kantor</a>
       <nav class="menu" aria-label="Menu utama">
         <a href="{% url 'dashboard' %}">Dashboard</a>
         <a href="{% url 'personel' %}">Personel</a>
@@ -21,11 +22,12 @@
         <a href="{% url 'ketidakhadiran' %}">Ketidakhadiran</a>
         <a href="{% url 'jadwal_bulanan' %}">Jadwal Bulanan</a>
         <a href="{% url 'admin:index' %}">Pengaturan</a>
-        <a href="{% url 'beranda' %}#pedoman">Aturan piket</a>
-        {% if user.is_authenticated %}
-          <form method="post" action="{% url 'admin:logout' %}">{% csrf_token %}<button class="tautan">Keluar</button></form>
-        {% endif %}
+        <a href="{% url 'aturan_piket' %}">Aturan Piket</a>
+        <form method="post" action="{% url 'admin:logout' %}">{% csrf_token %}<button class="tautan">Keluar</button></form>
       </nav>
+      {% else %}
+      <span class="nama">Piket Kantor</span>
+      {% endif %}
     </div>
   </header>
   <main id="utama">

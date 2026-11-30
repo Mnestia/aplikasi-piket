@@ -1,6 +1,6 @@
 # Sistem Penjadwalan Piket Kantor
 
-Aplikasi Django untuk satu komputer admin Windows. Admin dapat melihat shift yang sedang berlangsung, menyusun dan memeriksa draf bulanan, lalu mencatat pengesahan pejabat melalui browser. Beranda tetap menampilkan [aturan piket](docs/aturan-piket.md).
+Aplikasi Django untuk satu komputer admin Windows. Setelah masuk, admin bekerja dari dashboard untuk melihat shift yang sedang berlangsung, menyusun dan memeriksa draf bulanan, lalu mencatat pengesahan pejabat. Menu **Aturan Piket** memuat [sepuluh aturan kantor](docs/aturan-piket.md).
 
 ## Instalasi pertama
 
@@ -43,21 +43,21 @@ Gunakan PowerShell dari folder proyek. Instalasi ini diuji dengan Python 3.14.4 
 
 ## Menjalankan aplikasi
 
-Klik dua kali **jalankan.bat** di folder proyek. Jendela peluncur menampilkan alamat dashboard atau langkah instalasi yang masih diperlukan. Biarkan jendelanya terbuka selama bekerja. Untuk menjalankan dari PowerShell, gunakan perintah berikut.
+Klik dua kali **jalankan.bat** di folder proyek. Jendela peluncur menampilkan alamat aplikasi atau langkah instalasi yang masih diperlukan. Biarkan jendelanya terbuka selama bekerja. Untuk menjalankan dari PowerShell, gunakan perintah berikut.
 
 ```powershell
 .\.venv\Scripts\python.exe manage.py runserver 127.0.0.1:8000
 ```
 
-Buka [halaman awal di localhost](http://127.0.0.1:8000/). Server memakai waktu Asia/Jakarta dan melayani aset lokal di alamat loopback. Tekan `Ctrl+C` pada terminal server untuk menghentikannya.
+Buka [Piket Kantor di localhost](http://127.0.0.1:8000/). Halaman awal menampilkan formulir masuk. Jika sesi admin masih aktif, dashboard langsung terbuka. Server memakai waktu Asia/Jakarta dan melayani aset lokal di alamat loopback. Tekan `Ctrl+C` pada terminal server untuk menghentikannya.
 
 ## Akun admin dan halaman operator
 
 **Masuk di komputer admin**
 
-1. Buka [halaman login](http://127.0.0.1:8000/admin/login/?next=/personel/).
-2. Isi nama pengguna `Admin` (huruf A besar) dan kata sandi lokal akun tersebut.
-3. Klik **Masuk** untuk membuka daftar personel.
+1. Buka [halaman login aplikasi](http://127.0.0.1:8000/).
+2. Isi nama pengguna akun staf atau admin dan kata sandi lokalnya. Jika memakai akun `Admin`, gunakan huruf A besar.
+3. Klik **Masuk** untuk membuka dashboard. Jika Anda membuka tautan internal terlebih dahulu, misalnya **Jadwal Bulanan**, aplikasi akan mengembalikan Anda ke halaman tersebut sesuai izin akun.
 
 Akun tersimpan di database SQLite pada komputer admin.
 
@@ -69,11 +69,12 @@ Untuk memperbarui instalasi Tahap 1, hentikan server sebelumnya, jalankan migrat
 .\.venv\Scripts\python.exe manage.py runserver 127.0.0.1:8000
 ```
 
-Pilih menu dari beranda. Django akan meminta login saat pertama kali membuka halaman operator. Akun staf aktif dapat mengelola ketiga daftar. Gunakan akun superuser lokal untuk mengakses seluruh pengaturan.
+Pilih menu dari dashboard. Klik **Piket Kantor** untuk kembali ke dashboard atau **Keluar** untuk mengakhiri sesi dan kembali ke formulir masuk. Akun staf aktif dapat mengelola ketiga daftar. Gunakan akun superuser lokal untuk mengakses seluruh pengaturan.
 
 | Halaman | Cara menggunakan |
 | --- | --- |
 | [Dashboard](http://127.0.0.1:8000/dashboard/) | Lihat PA Jaga dan Anggota pada shift resmi yang sedang berlangsung serta shift berikutnya. Tautan draf ditampilkan terpisah. |
+| [Aturan Piket](http://127.0.0.1:8000/aturan-piket/) | Pilih satu dari sepuluh poin pada daftar isi untuk menuju aturan terkait. |
 | [Jadwal Bulanan](http://127.0.0.1:8000/jadwal/) | Pilih bulan, buat atau bandingkan versi, periksa tugas berlaku beserta rekap, dan catat pengesahan. |
 | [Personel](http://127.0.0.1:8000/personel/) | Tambah personel, cari nama atau NIP/NRP, dan saring status. Pilih nama untuk mengubah data, mencatat tanggal pindah, atau memeriksa shift pada tanggal tertentu. |
 | [Pangkat](http://127.0.0.1:8000/pangkat/) | Tambah pangkat sebelum menambahkan personel pertama. Pilih pangkat untuk mengubah kelompok, nama, atau tingkat. Angka lebih besar berarti tingkat lebih tinggi. |
@@ -116,7 +117,7 @@ Biarkan server kerja berjalan pada port 8000. Buka terminal PowerShell kedua di 
 .\.venv\Scripts\python.exe manage.py runserver 127.0.0.1:8001 --settings=config.simulasi
 ```
 
-Buka [dashboard simulasi](http://127.0.0.1:8001/dashboard/) atau [jadwal simulasi Januari 2027](http://127.0.0.1:8001/jadwal/?bulan=2027-01). Penanda **Mode simulasi** terlihat juga saat login dan membuka Pengaturan. Akun, sesi browser, dan data simulasi terpisah dari mode kerja. Gunakan draf Januari–Februari v1 yang telah tersedia. Pada instalasi baru, ikuti **Simulasi pertama** di bawah untuk mengisi data dan menyusun kedua draf. Nama petugas mengikuti hasil solver setempat.
+Buka [halaman masuk simulasi](http://127.0.0.1:8001/) atau [jadwal simulasi Januari 2027](http://127.0.0.1:8001/jadwal/?bulan=2027-01). Penanda **Mode simulasi** terlihat sejak halaman login. Akun, sesi browser, dan data simulasi terpisah dari mode kerja. Gunakan draf Januari–Februari v1 yang telah tersedia. Pada instalasi baru, ikuti **Simulasi pertama** di bawah untuk mengisi data dan menyusun kedua draf. Nama petugas mengikuti hasil solver setempat.
 
 ## Data demo Desember 2026
 
@@ -218,7 +219,7 @@ Panduan [Ganti Petugas dan PDF per versi](docs/penggantian.md) menjelaskan cara 
 | --- | --- |
 | `config/`, `manage.py` | Konfigurasi Django, alamat halaman, dan perintah pengelolaan |
 | `personel/`, `penjadwalan/`, `laporan/` | Aplikasi per fungsi beserta direktori migration masing-masing |
-| `docs/aturan-piket.md` | Sumber aturan yang juga ditampilkan langsung pada halaman awal |
+| `docs/aturan-piket.md` | Sumber isi halaman internal Aturan Piket |
 | `templates/`, `static/` | Template HTML, CSS, dan JavaScript lokal untuk formulir periode |
 | `personel/ketersediaan.py`, `personel/management/commands/seed_demo.py` | Pemeriksaan ketersediaan satu shift dan pembuatan data fiktif |
 | `scripts/siapkan_env.py`, `.env.example` | Pembuatan dan contoh konfigurasi privat |

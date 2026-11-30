@@ -1,13 +1,7 @@
 {% extends "base.html" %}
+{% block judul %}Aturan Piket | Piket Kantor{% endblock %}
 {% block lewati %}<a class="lewati" href="#pedoman">Lewati ke aturan piket</a>{% endblock %}
 {% block isi %}
-    <div class="sampul">
-      <div class="lebar">
-        <time datetime="{% now 'Y-m-d' %}">{% now "l, j F Y" %}</time>
-        <h1>Sistem Penjadwalan Piket Kantor</h1>
-        <a class="tombol" href="#pedoman">Baca aturan piket</a>
-      </div>
-    </div>
     <div class="lebar panduan">
       <nav class="daftar" aria-labelledby="daftar-isi">
         <h2 id="daftar-isi">Daftar isi</h2>

@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+{% block judul %}Masuk | Piket Kantor{% endblock %}
+{% block atribut_badan %} class="halaman-masuk"{% endblock %}
+{% block isi %}
+<section class="panel-masuk" aria-labelledby="judul-masuk">
+  <h1 id="judul-masuk">Masuk ke akun admin</h1>
+  <form method="post" action="{% url 'login' %}">
+    {% csrf_token %}
+    {% if next %}<input type="hidden" name="next" value="{{ next }}">{% endif %}
+    {% if form.non_field_errors %}<p class="galat-masuk" role="alert">Nama pengguna atau kata sandi salah.</p>{% endif %}
+    <div class="bidang">
+      <label for="{{ form.username.id_for_label }}">Nama pengguna</label>
+      {{ form.username.errors }}{{ form.username }}
+    </div>
+    <div class="bidang">
+      <label for="{{ form.password.id_for_label }}">Kata sandi</label>
+      {{ form.password.errors }}{{ form.password }}
+    </div>
+    <button class="tombol" type="submit">Masuk</button>
+  </form>
+</section>
+{% endblock %}

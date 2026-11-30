@@ -12,7 +12,7 @@ if errorlevel 1 goto instalasi
 if errorlevel 1 goto instalasi
 "%PY%" manage.py shell -v 0 -c "from django.contrib.auth import get_user_model; import sys; sys.exit(0 if get_user_model().objects.filter(is_active=True, is_staff=True).exists() else 1)"
 if errorlevel 1 goto akun
-echo Buka http://127.0.0.1:8000/dashboard/ pada browser. Tekan Ctrl+C untuk berhenti.
+echo Buka http://127.0.0.1:8000/ pada browser. Tekan Ctrl+C untuk berhenti.
 "%PY%" manage.py runserver 127.0.0.1:8000 --noreload
 if errorlevel 1 goto gagal
 exit /b 0

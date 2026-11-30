@@ -18,6 +18,9 @@ if not SECRET_KEY:
 DEBUG = True
 MODE_SIMULASI = False
 ALLOWED_HOSTS = ["127.0.0.1", "localhost"]
+LOGIN_URL = "login"
+LOGIN_REDIRECT_URL = "dashboard"
+LOGOUT_REDIRECT_URL = "beranda"
 
 INSTALLED_APPS = [
     "django.contrib.admin",

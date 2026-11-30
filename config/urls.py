@@ -1,16 +1,22 @@
 from django.contrib import admin
 from django.urls import include, path
+from config.akses import MasukOperator
 from laporan.pdf import unduh
 
-from penjadwalan.views import beranda
+from penjadwalan.views import aturan_piket
 from penjadwalan import operator, operator_revisi
 
 admin.site.site_header = "Administrasi Piket Kantor"
 admin.site.site_title = "Administrasi Piket Kantor"
 admin.site.index_title = "Pengaturan kantor"
 
+masuk = MasukOperator.as_view()
 urlpatterns = [
-    path("", beranda, name="beranda"),
+    path("", masuk, name="beranda"),
+    path("login/", masuk, name="login"),
+    # staff_member_required dan Pengaturan menggunakan alamat login Django Admin.
+    path("admin/login/", masuk),
+    path("aturan-piket/", aturan_piket, name="aturan_piket"),
     path("dashboard/", operator.dashboard, name="dashboard"),
     path("jadwal/", operator.bulanan, name="jadwal_bulanan"),
     path("jadwal/buat/", operator.buat, name="buat_jadwal"),
