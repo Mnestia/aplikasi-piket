@@ -1,0 +1,40 @@
+{% load static %}
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Sistem Penjadwalan Piket Kantor</title>
+  <link rel="stylesheet" href="{% static 'css/piket.css' %}">
+</head>
+<body>
+  <a class="lewati" href="#pedoman">Lewati ke aturan piket</a>
+  <header class="bilah">
+    <div class="lebar bilah-isi">
+      <span class="nama">Piket Kantor</span>
+      <time datetime="{% now 'Y-m-d' %}">{% now "l, j F Y" %}</time>
+    </div>
+  </header>
+  <main>
+    <div class="sampul">
+      <div class="lebar">
+        <h1>Sistem Penjadwalan Piket Kantor</h1>
+        <a class="tombol" href="#pedoman">Baca aturan piket</a>
+      </div>
+    </div>
+    <div class="lebar panduan">
+      <nav class="daftar" aria-labelledby="daftar-isi">
+        <h2 id="daftar-isi">Daftar isi</h2>
+        <ol>
+          {% for bagian in topik %}
+            <li><a href="#{{ bagian.id }}">{{ bagian.name }}</a></li>
+          {% endfor %}
+        </ol>
+      </nav>
+      <article id="pedoman" tabindex="-1" aria-label="Aturan piket">
+        {{ aturan|safe }}
+      </article>
+    </div>
+  </main>
+</body>
+</html>
