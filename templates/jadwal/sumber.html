@@ -1,0 +1,1 @@
+{% if v.sebelumnya_id %}<a href="{% url 'detail_jadwal' v.sebelumnya_id %}">{{ v.sebelumnya.periode|date:"F Y" }} v{{ v.sebelumnya.versi }}</a> · {{ v.sebelumnya.get_status_display }}{% elif v.sumber_histori == "kosong" %}Tanpa histori{% else %}Ringkasan impor{% endif %}

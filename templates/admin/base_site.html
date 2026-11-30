@@ -1,0 +1,3 @@
+{% extends "admin/base_site.html" %}
+{% block branding %}{{ block.super }}{% if mode_simulasi %}<strong>Mode simulasi</strong>{% endif %}{% endblock %}
+{% block nav-global %}<a href="{% url 'dashboard' %}">Dashboard</a>{% endblock %}

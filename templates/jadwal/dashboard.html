@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+{% block judul %}Dashboard | Piket Kantor{% endblock %}
+{% block isi %}
+<div class="lebar ruang">
+  <div class="kepala"><h1>Dashboard</h1><time>{{ sekarang|date:"l, j F Y · H.i" }} WIB</time></div>
+  <div class="giliran">
+    {% for shift in giliran %}
+    <section class="shift{% if forloop.first %} berlangsung{% endif %}">
+      <h2>{% if forloop.first %}Shift yang sedang berlangsung{% else %}Shift berikutnya{% endif %}</h2>
+      <p class="rentang">{{ shift.mulai|date:"j F Y, H.i" }} sampai {{ shift.selesai|date:"j F Y, H.i" }} WIB</p>
+      {% if shift.resmi %}
+        <dl class="kursi"><dt>PA Jaga</dt><dd>{% include "jadwal/orang.html" with orang=shift.pa %}</dd>
+        <dt>Anggota</dt><dd>{% include "jadwal/orang.html" with orang=shift.anggota %}</dd></dl>
+        <a href="{% url 'detail_jadwal' shift.resmi.pk %}">Buka jadwal resmi v{{ shift.resmi.versi }}</a>
+      {% else %}
+        <p><strong>Belum ada jadwal disahkan</strong></p>
+        <a href="{% url 'jadwal_bulanan' %}?bulan={{ shift.mulai|date:'Y-m' }}">Buka jadwal {{ shift.mulai|date:"F Y" }}</a>
+      {% endif %}
+      {% if shift.draf %}<p class="catatan">Draf tersedia · <a href="{% url 'detail_jadwal' shift.draf.pk %}">Tinjau v{{ shift.draf.versi }}</a></p>{% endif %}
+    </section>
+    {% endfor %}
+  </div>
+  {% for pk, masalah in peringatan.items %}{% if masalah %}
+    <div class="temuan"><strong>Peringatan jadwal resmi</strong><ul>{% for baris in masalah %}<li>{{ baris }}</li>{% endfor %}</ul>
+    <a href="{% url 'detail_jadwal' pk %}">Tinjau jadwal terdampak</a></div>
+  {% endif %}{% endfor %}
+</div>
+{% endblock %}

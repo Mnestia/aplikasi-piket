@@ -1,0 +1,52 @@
+{% extends "base.html" %}
+{% block judul %}Jadwal {{ v.periode|date:"F Y" }} v{{ v.versi }} | Piket Kantor{% endblock %}
+{% block isi %}
+<div class="lebar ruang">
+  <a href="{% url 'jadwal_bulanan' %}?bulan={{ v.periode|date:'Y-m' }}">Semua versi bulan ini</a>
+  <div class="kepala"><h1>Jadwal {{ v.periode|date:"F Y" }}</h1><strong>{{ v.get_status_display }} · v{{ v.versi }}</strong></div>
+  <p>{{ baris|length }} hari terisi · Serah terima {{ v.jam|time:"H.i" }} WIB ·
+  {% if v.optimal %}Pemerataan optimal untuk sasaran solver.{% else %}Pemerataan belum terbukti optimal.{% endif %}</p>
+  <p>Histori · {% include "jadwal/sumber.html" %}. {% if v.sumber_histori == "kosong" %}Rotasi terhadap bulan sebelumnya belum dapat diperiksa.{% endif %}</p>
+  <nav class="menu" aria-label="Isi versi"><a href="#pemeriksaan">Pemeriksaan dan pengesahan</a><a href="#shift">Shift harian</a><a href="#rekap">Rekap personel</a></nav>
+  <section class="bagian" id="pemeriksaan">
+    <h2>Pemeriksaan dan pengesahan</h2>
+    {% if galat_arsip %}<p class="temuan">{{ galat_arsip }}</p>{% endif %}
+    {% if v.diperiksa %}<p>Pemeriksaan terakhir {{ v.diperiksa|date:"j F Y, H.i.s" }} WIB · {% if v.masalah %}{{ v.masalah|length }} temuan{% else %}Lulus{% endif %}</p>
+    {% else %}<p>Versi ini belum diperiksa untuk pengesahan.</p>{% endif %}
+    {% if v.masalah %}<div class="temuan"><ul>{% for pesan in v.masalah %}<li>{{ pesan }}</li>{% endfor %}</ul>
+      <a href="{% url 'jadwal_bulanan' %}?bulan={{ v.periode|date:'Y-m' }}">Tinjau histori dan buat draf baru</a></div>{% endif %}
+    {% if peringatan %}<div class="temuan"><strong>Peringatan jadwal resmi</strong><ul>{% for pesan in peringatan %}<li>{{ pesan }}</li>{% endfor %}</ul></div>{% endif %}
+    {% if v.status == "draf" %}
+      {% if perms.penjadwalan.change_versijadwal %}<form method="post" action="{% url 'periksa_jadwal' v.pk %}">{% csrf_token %}<button class="tombol">Periksa Draf</button></form>{% endif %}
+      {% if v.diperiksa and not v.masalah and perms.penjadwalan.add_pengesahan %}
+      <form class="formulir" method="post" action="{% url 'catat_pengesahan' v.pk %}">
+        {% csrf_token %}<p>Pejabat pengesah · <strong>{{ pejabat }}</strong></p>{{ form.as_p }}
+        <button class="tombol">Catat Pengesahan</button>
+      </form>{% endif %}
+    {% else %}
+      <p>Disahkan oleh <strong>{{ v.pengesahan.pejabat }}</strong> pada {{ v.pengesahan.tanggal|date:"j F Y" }}.
+      {% if v.pengesahan.referensi %}Referensi surat · {{ v.pengesahan.referensi }}.{% endif %}
+      Dicatat oleh {{ v.pengesahan.pencatat.username }} pada {{ v.pengesahan.dicatat|date:"j F Y, H.i.s" }} WIB.</p>
+    {% endif %}
+  </section>
+  <section class="bagian" id="shift">
+    <h2>Shift harian · jadwal berlaku</h2>
+    <div class="tabel"><table><thead><tr><th>Hari, tanggal</th><th>Rentang shift (WIB)</th><th>PA Jaga</th><th>Anggota</th><th>Keterangan</th></tr></thead>
+    <tbody>{% for s in baris %}<tr><th scope="row">{{ s.tanggal|date:"l, j F" }}</th>
+      <td>{{ s.mulai|date:"j M H.i" }}<br>sampai {{ s.selesai|date:"j M H.i" }}</td>
+      <td>{% include "jadwal/orang.html" with orang=s.pa %}</td><td>{% include "jadwal/orang.html" with orang=s.anggota %}</td>
+      <td>{% for tanda in s.tanda %}<span class="tanda">{{ tanda }}</span>{% endfor %}
+      {% if s.beda %}<details><summary>Pengganti</summary>
+        <p><strong>Pasangan dasar</strong><br>PA Jaga · {% include "jadwal/orang.html" with orang=s.dasar_pa %}Anggota · {% include "jadwal/orang.html" with orang=s.dasar_anggota %}</p>
+        <p><strong>Pasangan berlaku</strong><br>PA Jaga · {% include "jadwal/orang.html" with orang=s.pa %}Anggota · {% include "jadwal/orang.html" with orang=s.anggota %}</p>
+        <p>{{ s.alasan }}</p></details>{% elif not s.tanda %}—{% endif %}</td></tr>{% endfor %}</tbody></table></div>
+  </section>
+  <section class="bagian" id="rekap">
+    <h2>Rekap personel</h2><div class="tabel"><table><thead><tr><th>Personel</th><th>Tugas dasar</th><th>Tugas berlaku</th><th>Sabtu dasar</th><th>Sabtu aktual</th><th>Keterangan</th></tr></thead>
+    <tbody>{% for b in beban %}<tr><td>{{ b.orang.nama_personel }}<small class="pangkat">{{ b.orang.nip_nrp }}</small></td><td>{{ b.dasar }}</td><td>{{ b.aktual }}</td>
+      <td>{{ b.sabtu }}</td><td>{{ b.sabtu_aktual }}</td><td>{% if b.cadangan %}Cadangan pasangan dasar{% elif b.nonaktif %}Tanpa shift tersedia{% else %}Pasangan bulanan{% endif %}</td></tr>{% endfor %}</tbody></table></div>
+    <details><summary>Pasangan dasar bulanan ({{ pasangan|length }})</summary><ul>{% for pa, anggota in pasangan %}
+      <li>PA Jaga · {% include "jadwal/orang.html" with orang=pa %} Anggota · {% include "jadwal/orang.html" with orang=anggota %}</li>{% endfor %}</ul></details>
+  </section>
+</div>
+{% endblock %}

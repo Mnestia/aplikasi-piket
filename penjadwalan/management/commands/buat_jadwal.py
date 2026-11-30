@@ -3,10 +3,11 @@ import json
 from datetime import date
 from pathlib import Path
 
+from django.conf import settings
 from django.core.management.base import BaseCommand, CommandError
 from django.db import transaction
 
-from penjadwalan.arsip import buat_versi
+from penjadwalan.arsip import buat_versi, versi_bulan_lalu
 from penjadwalan.data import HARI, kalender
 from penjadwalan.ringkasan import tampilkan
 from penjadwalan.solver import TidakAdaSolusi, WaktuHabis
@@ -27,6 +28,7 @@ class Command(BaseCommand):
         awal = parser.add_mutually_exclusive_group()
         awal.add_argument("--tanpa-histori", action="store_true")
         awal.add_argument("--histori", type=Path)
+        awal.add_argument("--histori-draf", type=int, metavar="VERSI", help="Pilih versi draf bulan lalu dalam mode simulasi.")
         parser.add_argument("--dua-bulan", action="store_true")
         parser.add_argument("--versi-baru", action="store_true")
         parser.add_argument("--batas-detik", type=float, default=20)
@@ -41,10 +43,13 @@ class Command(BaseCommand):
             bulan = o["bulan"]
             with transaction.atomic():
                 daftar = [buat_versi(bulan, o["batas_detik"], tanpa=o["tanpa_histori"],
-                                     ringkasan=ringkasan, versi_baru=o["versi_baru"])]
+                                     ringkasan=ringkasan, versi_baru=o["versi_baru"], histori_draf=o["histori_draf"])]
                 if o["dua_bulan"]:
                     berikut = kalender(bulan)[-1] + HARI
-                    daftar.append(buat_versi(berikut, o["batas_detik"], versi_baru=o["versi_baru"]))
+                    sumber = None
+                    if settings.MODE_SIMULASI and not versi_bulan_lalu(berikut).filter(status="resmi").exists():
+                        sumber = daftar[0].versi
+                    daftar.append(buat_versi(berikut, o["batas_detik"], versi_baru=o["versi_baru"], histori_draf=sumber))
             for versi in daftar:
                 tampilkan(versi, self.stdout.write)
         except TidakAdaSolusi as exc:

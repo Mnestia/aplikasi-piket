@@ -1,5 +1,6 @@
 from datetime import date
 
+from django.conf import settings
 from django.db import transaction
 
 from personel.models import Personel
@@ -46,8 +47,12 @@ def pastikan_sah(data, rencana, *, arsip=False):
         raise ValueError("Pemeriksaan jadwal gagal: " + " ".join(salah))
 
 
+def versi_bulan_lalu(bulan):
+    return VersiJadwal.objects.filter(periode=(bulan - HARI).replace(day=1)).order_by("-versi")
+
+
 @transaction.atomic
-def buat_versi(bulan, detik, *, tanpa=False, ringkasan=None, versi_baru=False):
+def buat_versi(bulan, detik, *, tanpa=False, ringkasan=None, versi_baru=False, histori_draf=None, aksi=None):
     if bulan.day != 1:
         raise ValueError("Gunakan tanggal pertama sebagai identitas periode bulanan.")
     if tanpa and ringkasan is not None:
@@ -56,7 +61,16 @@ def buat_versi(bulan, detik, *, tanpa=False, ringkasan=None, versi_baru=False):
     if lama and not versi_baru:
         raise ValueError(f"{bulan:%Y-%m} sudah memiliki draf. Gunakan --versi-baru untuk menambah versi.")
     bulan_lalu = (bulan - HARI).replace(day=1)
-    induk = VersiJadwal.objects.filter(periode=bulan_lalu).order_by("-versi").first()
+    riwayat = versi_bulan_lalu(bulan)
+    induk = riwayat.filter(status="resmi").first()
+    if histori_draf is not None:
+        if induk or not settings.MODE_SIMULASI:
+            raise ValueError("Histori draf hanya dapat dipilih dalam simulasi jika bulan sebelumnya belum disahkan.")
+        induk = riwayat.filter(status="draf", versi=histori_draf).first()
+        if not induk:
+            raise ValueError("Versi draf histori yang dipilih tidak tersedia.")
+    elif not induk and riwayat.exists():
+        raise ValueError("Bulan sebelumnya belum memiliki jadwal disahkan. Sahkan dahulu atau pilih histori draf dalam simulasi.")
     if induk:
         if tanpa or ringkasan is not None:
             raise ValueError("Bulan sebelumnya sudah tersimpan. Gunakan histori versi tersimpan.")
@@ -78,7 +92,7 @@ def buat_versi(bulan, detik, *, tanpa=False, ringkasan=None, versi_baru=False):
         periode=bulan, versi=lama.versi + 1 if lama else 1, sebelumnya=induk, sumber_histori=sumber,
         histori=histori.ringkasan(bulan_lalu, {i: i for i in data.orang}) if histori.dasar else {},
         jam=data.jam, personel=data.orang, tersedia={d.isoformat(): sorted(ids) for d, ids in data.tersedia.items()},
-        optimal=rencana.optimal,
+        optimal=rencana.optimal, aksi_pembuatan=aksi,
     )
     PasanganBulanan.objects.bulk_create([
         PasanganBulanan(versi=versi, pa_id=pa, anggota_id=ag) for pa, ag in sorted(rencana.pasangan)

@@ -1,0 +1,59 @@
+import json
+
+from django import forms
+from django.conf import settings
+
+
+class BulanForm(forms.Form):
+    bulan = forms.DateField(label="Bulan dan tahun", input_formats=["%Y-%m"],
+                           widget=forms.DateInput(format="%Y-%m", attrs={"type": "month"}))
+
+    def clean_bulan(self):
+        bulan = self.cleaned_data["bulan"]
+        if not 1 < bulan.year < 9999:
+            raise forms.ValidationError("Pilih bulan dengan rentang shift yang lengkap.")
+        return bulan
+
+
+class DrafForm(forms.Form):
+    tindakan = forms.CharField(widget=forms.HiddenInput)
+    sumber = forms.ChoiceField(label="Sumber histori")
+    berkas = forms.FileField(label="Ringkasan histori (.json)", required=False)
+    detik = forms.FloatField(label="Batas pencarian (detik)", min_value=0.001, initial=20)
+
+    def __init__(self, *args, riwayat, **kwargs):
+        super().__init__(*args, **kwargs)
+        resmi = next((v for v in riwayat if v.status == "resmi"), None)
+        opsi = [("", "Pilih sumber histori")]
+        if resmi:
+            opsi = [("resmi", f"Versi {resmi.versi} · Resmi aktif")]
+        elif riwayat:
+            if settings.MODE_SIMULASI:
+                opsi.extend((str(v.versi), f"Gunakan draf v{v.versi} untuk simulasi") for v in riwayat if v.status == "draf")
+        else:
+            opsi.extend([("kosong", "Mulai tanpa histori"), ("ringkasan", "Impor ringkasan bulan sebelumnya")])
+        self.fields["sumber"].choices = opsi
+        if riwayat:
+            del self.fields["berkas"]
+
+    def clean(self):
+        data = super().clean()
+        berkas = data.get("berkas")
+        if data.get("sumber") == "ringkasan":
+            if not berkas:
+                self.add_error("berkas", "Pilih berkas JSON ringkasan bulan sebelumnya.")
+            else:
+                try:
+                    data["ringkasan"] = json.loads(berkas.read().decode("utf-8-sig"))
+                    if not isinstance(data["ringkasan"], dict):
+                        raise ValueError
+                except (ValueError, RecursionError):
+                    self.add_error("berkas", "Isi berkas harus berupa objek JSON ringkasan histori.")
+        elif berkas:
+            self.add_error("berkas", "Pilih sumber impor untuk menggunakan berkas ini.")
+        return data
+
+
+class PengesahanForm(forms.Form):
+    tanggal = forms.DateField(label="Tanggal pengesahan", widget=forms.DateInput(format="%Y-%m-%d", attrs={"type": "date"}))
+    referensi = forms.CharField(label="Referensi surat (opsional)", required=False, max_length=200)

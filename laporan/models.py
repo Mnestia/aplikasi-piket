@@ -1,11 +1,12 @@
 from django.db import models
 
+PEJABAT_PENGESAH = "Kapussiber Inteltekhan BIK Intelhan Kemhan"
 
 class PengaturanDokumen(models.Model):
     id = models.PositiveSmallIntegerField(primary_key=True, default=1, editable=False)
     judul = models.CharField("judul dokumen", max_length=160, default="Jadwal Piket Kantor")
     pejabat_pengesah = models.CharField(
-        "jabatan pejabat pengesah", max_length=160, default="Kapussiber Inteltekhan BIK Intelhan Kemhan",
+        "jabatan pejabat pengesah", max_length=160, default=PEJABAT_PENGESAH,
     )
 
     class Meta:

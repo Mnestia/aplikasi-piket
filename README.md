@@ -1,6 +1,6 @@
 # Sistem Penjadwalan Piket Kantor
 
-Aplikasi Django untuk satu komputer admin Windows. Beranda menyajikan [aturan piket](docs/aturan-piket.md). Admin mengelola personel, pangkat/golongan, dan ketidakhadiran melalui website. Pada Tahap 3, admin menyusun dan memeriksa draf bulanan dari PowerShell.
+Aplikasi Django untuk satu komputer admin Windows. Admin dapat melihat shift yang sedang berlangsung, menyusun dan memeriksa draf bulanan, lalu mencatat pengesahan pejabat melalui browser. Beranda tetap menampilkan [aturan piket](docs/aturan-piket.md).
 
 ## Instalasi pertama
 
@@ -60,6 +60,8 @@ Pilih menu dari beranda. Django akan meminta login saat pertama kali membuka hal
 
 | Halaman | Cara menggunakan |
 | --- | --- |
+| [Dashboard](http://127.0.0.1:8000/dashboard/) | Lihat PA Jaga dan Anggota pada shift resmi yang sedang berlangsung serta shift berikutnya. Tautan draf ditampilkan terpisah. |
+| [Jadwal Bulanan](http://127.0.0.1:8000/jadwal/) | Pilih bulan, buat atau bandingkan versi, periksa tugas berlaku beserta rekap, dan catat pengesahan. |
 | [Personel](http://127.0.0.1:8000/personel/) | Tambah personel, cari nama atau NIP/NRP, dan saring status. Pilih nama untuk mengubah data, mencatat tanggal pindah, atau memeriksa shift pada tanggal tertentu. |
 | [Pangkat](http://127.0.0.1:8000/pangkat/) | Tambah pangkat sebelum menambahkan personel pertama. Pilih pangkat untuk mengubah kelompok, nama, atau tingkat. Angka lebih besar berarti tingkat lebih tinggi. |
 | [Ketidakhadiran](http://127.0.0.1:8000/ketidakhadiran/) | Catat cuti, dinas luar, pendidikan, atau BP. Pilih periode untuk mengubah catatan. |
@@ -69,12 +71,36 @@ Pilih menu dari beranda. Django akan meminta login saat pertama kali membuka hal
 
 **Periode sehari penuh** mencakup tanggal pertama dan tanggal terakhir. Misalnya, cuti tanggal 7–9 Desember berakhir tanggal 10 Desember pukul 00.00 WIB. Untuk mencatat **kepulangan dari BP**, buka catatan BP terbuka dan isi waktu selesai. Jika BP awalnya sehari penuh dan personel kembali pada jam tertentu, kosongkan centang **Sehari penuh**, periksa waktu mulai, lalu isi waktu kembali. Setelah menyimpan, buka nama personel dan pilih **Periksa shift**. Kepulangan tepat saat serah terima membolehkan penugasan sejak saat itu jika personel memenuhi syarat lainnya.
 
+## Meninjau dan mencatat pengesahan
+
+1. Buka **Jadwal Bulanan**. Pilih bulan dan tinjau sumber histori. Aplikasi kerja memakai versi resmi aktif bulan lalu. Jika bulan lalu baru memiliki draf, sahkan dahulu. Jika belum ada riwayat, pilih impor berkas ringkasan JSON atau **Mulai tanpa histori** secara eksplisit.
+2. Klik **Buat Draf** atau **Buat versi draf baru**. Draf dengan solusi sah dapat ditinjau meskipun pemerataan belum terbukti optimal. Waktu habis sebelum ada solusi dan kondisi yang terbukti mustahil menghasilkan pesan tersendiri.
+3. Buka versi yang akan disahkan. Tabel utama menampilkan jadwal berlaku dalam WIB. Buka **Pengganti** untuk membandingkan kedua pasangan dan alasannya. Rekap memisahkan tugas dasar, tugas berlaku, Sabtu dasar, dan Sabtu aktual. Cadangan yang bertugas sebagai pengganti tetap tercatat dalam rekap aktual.
+4. Klik **Periksa Draf**. Halaman menyimpan waktu pemeriksaan dan menampilkan temuannya. Jika lulus, isi tanggal keputusan pejabat dan referensi surat bila ada, lalu klik **Catat Pengesahan**. Aplikasi memeriksa kembali ketersediaan sepanjang shift, jam serah terima, dan sumber histori sebelum mencatat pengesahan oleh Kapussiber Inteltekhan BIK Intelhan Kemhan.
+5. Jika cuti baru berbenturan, lihat nama dan tanggal terdampak. Buat draf baru dan periksa lagi. Jika versi resmi bulan lalu berubah, susun versi baru dengan histori resmi itu. Versi resmi lama beserta catatan pengesahan tetap dapat dibuka sebagai arsip.
+
+Dashboard berganti shift tepat pada jam serah terima menurut Asia/Jakarta. Pada pukul 07.59 dengan pengaturan 08.00, dashboard menunjuk tanggal kemarin. Tepat pukul 08.00 dashboard menunjuk tanggal hari ini. Hanya jadwal resmi aktif yang memasok nama petugas. Perubahan ketersediaan setelah pengesahan memunculkan peringatan.
+
+Superuser dapat menjalankan seluruh alur. Untuk akun staf terbatas, berikan izin Django `penjadwalan.add_versijadwal` untuk membuat draf, `penjadwalan.change_versijadwal` untuk merekam pemeriksaan, dan `penjadwalan.add_pengesahan` untuk mencatat pengesahan. Staf tanpa izin tersebut dapat membaca dashboard dan versi.
+
+## Membuka mode simulasi di browser
+
+Biarkan server kerja berjalan pada port 8000. Buka terminal PowerShell kedua di folder proyek. Perintah berikut memakai `simulasi.sqlite3`. Jalankan `createsuperuser` sekali jika database simulasi belum memiliki akun admin. Tentukan kata sandi simulasi pada prompt.
+
+```powershell
+.\.venv\Scripts\python.exe manage.py migrate --settings=config.simulasi
+.\.venv\Scripts\python.exe manage.py createsuperuser --settings=config.simulasi
+.\.venv\Scripts\python.exe manage.py runserver 127.0.0.1:8001 --settings=config.simulasi
+```
+
+Buka [dashboard simulasi](http://127.0.0.1:8001/dashboard/) atau [jadwal simulasi Januari 2027](http://127.0.0.1:8001/jadwal/?bulan=2027-01). Penanda **Mode simulasi** terlihat juga saat login dan membuka Pengaturan. Akun, sesi browser, dan data simulasi terpisah dari mode kerja. Gunakan draf Januari–Februari v1 yang telah tersedia. Pada instalasi baru, ikuti **Simulasi pertama** di bawah untuk mengisi data dan menyusun kedua draf. Nama petugas mengikuti hasil solver setempat.
+
 ## Data demo Desember 2026
 
 Jalankan dari PowerShell di folder proyek setelah migration.
 
 ```powershell
-.\.venv\Scripts\python.exe manage.py seed_demo
+.\.venv\Scripts\python.exe manage.py seed_demo --settings=config.simulasi
 ```
 
 Demo berisi 36 personel buatan bernama **Petugas Simulasi 01–36** dengan identitas **000SIM001–000SIM036**. Nomor 01–32 menjadi kelompok simulasi utama, 33–34 contoh BP, dan 35–36 contoh pindah tugas. Enam pangkat memiliki tingkat berbeda. **Urutan tingkat lintas TNI/PNS pada data demo hanya untuk simulasi.**
@@ -103,19 +129,20 @@ Dari folder proyek, siapkan database demo dan buat dua draf berurutan. Contoh in
 .\.venv\Scripts\python.exe manage.py buat_jadwal 2027-01 --tanpa-histori --dua-bulan --batas-detik 30 --settings=config.simulasi
 ```
 
-Dengan `--tanpa-histori`, rotasi pasangan, larangan mengulang nomor tanggal, larangan Sabtu dua bulan beruntun, serta jeda dan Kamis bawaan dari bulan sebelumnya belum dapat diperiksa untuk bulan pertama. Untuk bulan kedua, mesin otomatis memakai versi tersimpan bulan pertama. Pemeriksaan dan penyimpanan dua bulan dalam perintah ini berada dalam satu transaksi.
+Dengan `--tanpa-histori`, rotasi pasangan, larangan mengulang nomor tanggal, larangan Sabtu dua bulan beruntun, serta jeda dan Kamis bawaan dari bulan sebelumnya belum dapat diperiksa untuk bulan pertama. Dalam simulasi, `--dua-bulan` memilih draf yang baru dibuat sebagai histori bulan kedua saat belum ada versi resmi. Versi resmi aktif mendapat prioritas di kedua mode. Pemeriksaan dan penyimpanan dua bulan dalam perintah ini berada dalam satu transaksi.
 
 Jika kedua draf sudah tersedia, langsung periksa versi yang diinginkan. Opsi `--rincian` menampilkan nama, NIP/NRP, pangkat, tingkat, dan peran dasar serta berlaku untuk setiap tanggal.
 
 ```powershell
 .\.venv\Scripts\python.exe manage.py periksa_jadwal 2027-01 --versi 1 --settings=config.simulasi
 .\.venv\Scripts\python.exe manage.py periksa_jadwal 2027-02 --versi 1 --rincian --settings=config.simulasi
+.\.venv\Scripts\python.exe manage.py periksa_jadwal 2027-02 --versi 1 --operasional --settings=config.simulasi
 ```
 
-Untuk membuat **satu bulan** setelah Februari, jalankan perintah berikut. Batas waktu pencarian standar 20 detik per bulan dan dapat diubah dengan `--batas-detik`.
+Untuk membuat **satu bulan** dalam simulasi saat Februari hanya memiliki draf, pilih versi historinya secara eksplisit. Bila Februari telah disahkan, hilangkan `--histori-draf 1` agar perintah mengambil versi resmi. Batas waktu pencarian standar 20 detik per bulan dan dapat diubah dengan `--batas-detik`.
 
 ```powershell
-.\.venv\Scripts\python.exe manage.py buat_jadwal 2027-03 --batas-detik 30 --settings=config.simulasi
+.\.venv\Scripts\python.exe manage.py buat_jadwal 2027-03 --histori-draf 1 --batas-detik 30 --settings=config.simulasi
 ```
 
 Menjalankan penyusunan lagi untuk bulan yang sama akan ditolak. Tambahkan `--versi-baru` jika memang ingin membuat draf berikutnya. Setiap draf menyimpan versi bulan sebelumnya yang dipakai. Draf bulan berikutnya yang telah tersimpan tetap merujuk ke versi lamanya. Untuk mengikuti perubahan, buat juga versi baru bulan berikutnya. Pemeriksaan tanpa `--versi` menampilkan versi terbaru.
@@ -150,7 +177,7 @@ Mesin menggunakan `tersedia_untuk_shift` yang juga dipakai halaman Personel. Set
 
 CP-SAT terlebih dahulu mencoba satu susunan pasangan untuk memperoleh draf awal. Bila diperlukan, pencarian dilanjutkan dengan seluruh pilihan pasangan. Sasaran pemerataan mengutamakan jumlah tugas berlaku dalam kisaran rata-rata kandidat, lalu mengurangi penumpukan tugas dalam rentang empat hari. Ini sasaran lunak. Hasil sah dapat disimpan ketika pemerataan belum terbukti optimal. Bila terbukti mustahil atau waktu habis sebelum solusi ditemukan, perintah melaporkan hasil tersebut dan membatalkan penyimpanan.
 
-Ringkasan mencantumkan pasangan, beban dan Sabtu dasar serta berlaku per orang, cadangan, perbedaan tugas, dan kewajiban lintas bulan. Cadangan adalah kandidat yang tersedia setidaknya untuk satu shift dan tidak memiliki pasangan bulanan. Ia masih dapat bertugas sebagai pengganti. Penugasan dasar tetap menentukan rotasi, kewajiban Kamis, dan kuota Sabtu. Semua versi pada tahap ini berstatus **draf**.
+Ringkasan mencantumkan pasangan, beban dan Sabtu dasar serta berlaku per orang, cadangan, perbedaan tugas, dan kewajiban lintas bulan. Cadangan adalah kandidat yang tersedia setidaknya untuk satu shift dan tidak memiliki pasangan bulanan. Ia masih dapat bertugas sebagai pengganti. Penugasan dasar tetap menentukan rotasi, kewajiban Kamis, dan kuota Sabtu. Versi baru berstatus **draf** sampai pengesahan dicatat.
 
 **Contoh dari simulasi yang diperiksa.** Pada Sabtu 30 Januari 2027, Petugas Simulasi 18 dan 21 mendapat tugas dasar. Keduanya bebas dari tugas dasar pada 31 Januari–3 Februari. Untuk menguji penggantian, pada database simulasi ditambahkan cuti Petugas 18 tanggal 5 Februari pukul 06.00–10.00 WIB. Dua jam pertama cuti beririsan dengan akhir shift Kamis 4 Februari. Draf Februari v1 tetap mencatat 18 dan 21 pada jadwal dasar, sedangkan jadwal berlaku mencatat 22 dan 21. Nomor petugas dapat berbeda pada penyusunan baru.
 

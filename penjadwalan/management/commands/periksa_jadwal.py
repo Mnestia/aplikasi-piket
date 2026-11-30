@@ -5,6 +5,7 @@ from django.core.management.base import BaseCommand, CommandError
 
 from penjadwalan.arsip import histori_dari
 from penjadwalan.models import VersiJadwal
+from penjadwalan.pengesahan import masalah_operasional
 from penjadwalan.ringkasan import tampilkan
 from .buat_jadwal import periode
 
@@ -16,6 +17,7 @@ class Command(BaseCommand):
         parser.add_argument("bulan", type=periode)
         parser.add_argument("--versi", type=int)
         parser.add_argument("--rincian", action="store_true")
+        parser.add_argument("--operasional", action="store_true", help="Periksa juga konflik dengan data dan histori resmi terkini.")
         parser.add_argument("--ekspor-histori", type=Path)
 
     def handle(self, *args, **o):
@@ -27,6 +29,11 @@ class Command(BaseCommand):
             raise CommandError("Draf bulan/versi tersebut belum tersimpan.")
         try:
             tampilkan(v, self.stdout.write, o["rincian"])
+            if o["operasional"]:
+                masalah = masalah_operasional(v)
+                if masalah:
+                    raise CommandError("\n".join(masalah))
+                self.stdout.write("Pemeriksaan operasional lulus.")
             if o["ekspor_histori"]:
                 kode = {int(i): p["nip_nrp"] for i, p in v.personel.items()}
                 ringkasan = histori_dari(v).ringkasan(v.periode, kode)

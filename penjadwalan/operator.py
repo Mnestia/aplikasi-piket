@@ -1,0 +1,195 @@
+from datetime import datetime
+from uuid import uuid4
+
+from django.conf import settings
+from django.contrib import messages
+from django.contrib.admin.views.decorators import staff_member_required
+from django.contrib.auth.decorators import permission_required
+from django.core import signing
+from django.db import OperationalError, transaction
+from django.http import HttpResponseBadRequest
+from django.shortcuts import get_object_or_404, redirect, render
+from django.urls import reverse
+from django.utils import timezone
+from django.utils.timezone import now
+from django.views.decorators.http import require_GET, require_POST
+
+from laporan.models import PEJABAT_PENGESAH
+from personel.ketersediaan import WIB
+from .arsip import baca_versi, buat_versi, versi_bulan_lalu
+from .data import HARI
+from .forms import BulanForm, DrafForm, PengesahanForm
+from .models import HariLibur, PengaturanPiket, VersiJadwal
+from .pengesahan import catat_pengesahan, masalah_operasional, rekam_pemeriksaan
+from .ringkasan import beban_personel
+from .solver import TidakAdaSolusi, WaktuHabis
+
+SALT = "penjadwalan.buat-draf"
+
+
+@staff_member_required
+@require_GET
+def dashboard(request):
+    sekarang = timezone.localtime(now(), WIB)
+    jam = PengaturanPiket.objects.get(pk=1).jam_serah_terima
+    tanggal = sekarang.date() if sekarang.time() >= jam else sekarang.date() - HARI
+    giliran, peringatan = [], {}
+    for d in [tanggal, tanggal + HARI]:
+        versi = VersiJadwal.objects.filter(periode=d.replace(day=1))
+        resmi = versi.filter(status="resmi").first()
+        mulai = datetime.combine(d, jam, WIB)
+        item = {"mulai": mulai, "selesai": mulai + HARI, "resmi": resmi,
+                "draf": versi.filter(status="draf").order_by("-versi").first()}
+        if resmi:
+            shift = resmi.shift.get(tanggal=d)
+            item.update(pa=resmi.personel[str(shift.berlaku_pa_id)], anggota=resmi.personel[str(shift.berlaku_anggota_id)])
+            if resmi.pk not in peringatan:
+                peringatan[resmi.pk] = masalah_operasional(resmi)
+        giliran.append(item)
+    return render(request, "jadwal/dashboard.html", {"giliran": giliran, "peringatan": peringatan, "sekarang": sekarang})
+
+
+def konteks_bulan(request, bulan, pilihan):
+    versi = list(VersiJadwal.objects.filter(periode=bulan).order_by("-versi"))
+    riwayat = list(versi_bulan_lalu(bulan))
+    resmi = next((v for v in riwayat if v.status == "resmi"), None)
+    tanda = signing.dumps([str(uuid4()), request.user.pk, bulan.isoformat(), versi[0].versi if versi else 0,
+                           resmi.pk if resmi else None], salt=SALT)
+    return {
+        "bulan": bulan, "pilihan": pilihan, "versi": versi, "riwayat": riwayat, "bulan_lalu": bulan - HARI,
+        "sumber_resmi": resmi, "siap": bool(resmi or not riwayat or settings.MODE_SIMULASI),
+        "form": DrafForm(riwayat=riwayat, initial={"tindakan": tanda}),
+        "periode_lain": VersiJadwal.objects.order_by("-periode").values_list("periode", flat=True).distinct(),
+    }
+
+
+@staff_member_required
+@require_GET
+def bulanan(request):
+    pilihan = BulanForm(request.GET or {"bulan": timezone.localdate().strftime("%Y-%m")})
+    if not pilihan.is_valid():
+        return render(request, "jadwal/bulanan.html", {"pilihan": pilihan}, status=400)
+    return render(request, "jadwal/bulanan.html", konteks_bulan(request, pilihan.cleaned_data["bulan"], pilihan))
+
+
+@staff_member_required
+@permission_required("penjadwalan.add_versijadwal", raise_exception=True)
+@require_POST
+def buat(request):
+    try:
+        aksi, akun, tanggal, terakhir, induk = signing.loads(request.POST.get("tindakan", ""), salt=SALT)
+        if akun != request.user.pk:
+            raise signing.BadSignature
+    except signing.BadSignature:
+        return HttpResponseBadRequest("Formulir penyusunan tidak valid. Buka kembali Jadwal Bulanan.")
+    bulan = datetime.fromisoformat(tanggal).date()
+    pilihan = BulanForm(initial={"bulan": bulan})
+    konteks = konteks_bulan(request, bulan, pilihan)
+    form = DrafForm(request.POST, request.FILES, riwayat=konteks["riwayat"])
+    try:
+        with transaction.atomic():
+            sudah = VersiJadwal.objects.filter(aksi_pembuatan=aksi).first()
+            if sudah:
+                return redirect("detail_jadwal", pk=sudah.pk)
+            terbaru = VersiJadwal.objects.filter(periode=bulan).order_by("-versi").first()
+            resmi = versi_bulan_lalu(bulan).filter(status="resmi").first()
+            if terakhir != (terbaru.versi if terbaru else 0) or induk != (resmi.pk if resmi else None):
+                messages.info(request, "Daftar versi berubah. Tinjau versi dan histori terbaru sebelum menyusun.")
+                return redirect_ke_bulan(bulan)
+            if form.is_valid():
+                data = form.cleaned_data
+                sumber = data["sumber"]
+                v = buat_versi(bulan, data["detik"], tanpa=sumber == "kosong", ringkasan=data.get("ringkasan"),
+                               histori_draf=int(sumber) if sumber.isdigit() else None,
+                               versi_baru=terakhir > 0, aksi=aksi)
+                messages.success(request, f"Jadwal sah ditemukan. Draf v{v.versi} siap ditinjau.")
+                return redirect("detail_jadwal", pk=v.pk)
+    except TidakAdaSolusi as exc:
+        form.add_error(None, f"Terbukti tidak ada solusi. {exc}")
+    except WaktuHabis as exc:
+        form.add_error(None, str(exc))
+    except (ValueError, OverflowError) as exc:
+        form.add_error(None, str(exc))
+    except OperationalError as exc:
+        return tangani_sibuk(request, exc, bulan)
+    konteks["form"] = form
+    return render(request, "jadwal/bulanan.html", konteks)
+
+
+def redirect_ke_bulan(bulan):
+    return redirect(reverse("jadwal_bulanan", query={"bulan": bulan.strftime("%Y-%m")}))
+
+
+def tangani_sibuk(request, exc, bulan):
+    if "locked" not in str(exc).lower():
+        raise exc
+    messages.info(request, "Database sedang memproses perubahan lain. Tinjau daftar versi lalu coba lagi bila diperlukan.")
+    return redirect_ke_bulan(bulan)
+
+
+def halaman_detail(request, v, form=None):
+    konteks = {"v": v, "pejabat": PEJABAT_PENGESAH,
+               "form": form if form is not None else PengesahanForm(initial={"tanggal": timezone.localdate()})}
+    try:
+        data, r = baca_versi(v)
+    except ValueError as exc:
+        konteks["galat_arsip"] = str(exc)
+    else:
+        libur = dict(HariLibur.objects.filter(tanggal__in=r.berlaku).values_list("tanggal", "nama"))
+        baris = []
+        for d, aktual in sorted(r.berlaku.items()):
+            mulai = datetime.combine(d, v.jam, WIB)
+            tanda = []
+            if d.weekday() in (5, 6):
+                tanda.append("Sabtu" if d.weekday() == 5 else "Minggu")
+            if d in libur:
+                tanda.append("Hari libur · " + libur[d])
+            if d in data.histori.lintas:
+                tanda.append(f"Kamis bawaan dari {d - 5 * HARI:%d/%m}")
+            dasar = r.dasar[d]
+            baris.append({"tanggal": d, "mulai": mulai, "selesai": mulai + HARI, "tanda": tanda,
+                          "pa": data.orang[aktual[0]], "anggota": data.orang[aktual[1]], "beda": dasar != aktual,
+                          "dasar_pa": data.orang[dasar[0]], "dasar_anggota": data.orang[dasar[1]],
+                          "alasan": r.alasan.get(d, "")})
+        konteks.update(baris=baris, beban=beban_personel(data, r),
+                       pasangan=[(data.orang[a], data.orang[b]) for a, b in sorted(r.pasangan)])
+    if v.status == "resmi":
+        konteks["peringatan"] = masalah_operasional(v)
+    return render(request, "jadwal/detail.html", konteks)
+
+
+@staff_member_required
+@require_GET
+def detail(request, pk):
+    return halaman_detail(request, get_object_or_404(VersiJadwal, pk=pk))
+
+
+@staff_member_required
+@permission_required("penjadwalan.change_versijadwal", raise_exception=True)
+@require_POST
+def periksa(request, pk):
+    v = get_object_or_404(VersiJadwal, pk=pk)
+    try:
+        with transaction.atomic():
+            v = VersiJadwal.objects.select_for_update().get(pk=pk)
+            if v.status == "draf":
+                rekam_pemeriksaan(v)
+    except OperationalError as exc:
+        return tangani_sibuk(request, exc, v.periode)
+    return redirect("detail_jadwal", pk=pk)
+
+
+@staff_member_required
+@permission_required("penjadwalan.add_pengesahan", raise_exception=True)
+@require_POST
+def sahkan(request, pk):
+    v = get_object_or_404(VersiJadwal, pk=pk)
+    form = PengesahanForm(request.POST)
+    if not form.is_valid():
+        return halaman_detail(request, v, form)
+    try:
+        pesan = catat_pengesahan(pk, request.user, **form.cleaned_data)
+    except OperationalError as exc:
+        return tangani_sibuk(request, exc, v.periode)
+    messages.info(request, pesan)
+    return redirect("detail_jadwal", pk=pk)

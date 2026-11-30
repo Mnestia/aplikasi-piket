@@ -7,7 +7,7 @@ from tempfile import TemporaryDirectory
 from unittest.mock import patch
 
 from django.core.management import call_command
-from django.test import TestCase
+from django.test import TestCase, override_settings
 
 from personel.ketersediaan import WIB, tersedia_untuk_shift
 from personel.models import Ketidakhadiran, Pangkat, Personel
@@ -23,6 +23,7 @@ SABTU = date(2027, 1, 30)
 KAMIS = date(2027, 2, 4)
 
 
+@override_settings(MODE_SIMULASI=True)
 class DuaBulanTests(TestCase):
     @classmethod
     def setUpTestData(cls):
@@ -41,7 +42,7 @@ class DuaBulanTests(TestCase):
         Ketidakhadiran.objects.create(personel_id=cls.pa, jenis="cuti",
                                      mulai=datetime(2027, 2, 5, 6, tzinfo=WIB),
                                      selesai=datetime(2027, 2, 5, 9, tzinfo=WIB))
-        cls.feb = buat_versi(FEB, 18)
+        cls.feb = buat_versi(FEB, 18, histori_draf=cls.jan.versi)
 
     def test_seluruh_tanggal_peran_dan_ketersediaan_sepanjang_shift(self):
         for versi in (self.jan, self.feb):
@@ -148,21 +149,22 @@ class DuaBulanTests(TestCase):
         data, r = baca_versi(self.feb)
         del r.berlaku[FEB]
         with patch("penjadwalan.arsip.susun", return_value=r), self.assertRaisesRegex(ValueError, "Cakupan"):
-            buat_versi(FEB, 10, versi_baru=True)
+            buat_versi(FEB, 10, versi_baru=True, histori_draf=self.jan.versi)
         r = baca_versi(self.feb)[1]
         with patch("penjadwalan.arsip.susun", return_value=r):
             with patch.object(KewajibanKamis.objects, "bulk_create", side_effect=RuntimeError("gagal simpan")):
                 with self.assertRaisesRegex(RuntimeError, "gagal simpan"):
-                    buat_versi(FEB, 10, versi_baru=True)
+                    buat_versi(FEB, 10, versi_baru=True, histori_draf=self.jan.versi)
             self.assertEqual(VersiJadwal.objects.count(), 2)
             self.assertEqual(Shift.objects.count(), 59)
             self.assertEqual(KewajibanKamis.objects.count(), jumlah)
-            v2 = buat_versi(FEB, 10, versi_baru=True)
+            v2 = buat_versi(FEB, 10, versi_baru=True, histori_draf=self.jan.versi)
         self.assertEqual(v2.versi, 2)
         self.assertEqual(baca_versi(self.feb)[1].dasar, baca_versi(v2)[1].dasar)
 
 
 class BatasSolverTests(TestCase):
+    @override_settings(MODE_SIMULASI=True)
     def test_command_dua_bulan_dan_ekspor_histori(self):
         call_command("seed_demo", stdout=StringIO())
         call_command("buat_jadwal", "2027-01", "--dua-bulan", "--tanpa-histori", "--batas-detik", "18", stdout=StringIO())

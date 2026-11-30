@@ -1,0 +1,37 @@
+{% extends "base.html" %}
+{% load static %}
+{% block judul %}Jadwal Bulanan | Piket Kantor{% endblock %}
+{% block skrip %}<script defer src="{% static 'js/penyusunan.js' %}"></script>{% endblock %}
+{% block isi %}
+<div class="lebar ruang">
+  <div class="kepala"><h1>Jadwal Bulanan</h1></div>
+  <form method="get" class="saring"><div>{{ pilihan.bulan.label_tag }}{{ pilihan.bulan }}{{ pilihan.bulan.errors }}</div><button class="tombol">Buka bulan</button></form>
+  {% if periode_lain %}<details><summary>Bulan yang sudah tersimpan</summary><ul>{% for p in periode_lain %}
+    <li><a href="?bulan={{ p|date:'Y-m' }}">{{ p|date:"F Y" }}</a></li>{% endfor %}</ul></details>{% endif %}
+  {% if bulan %}
+  <section class="bagian">
+    <h2>Versi jadwal {{ bulan|date:"F Y" }}</h2>
+    {% if versi %}<div class="tabel"><table><thead><tr><th>Versi</th><th>Status</th><th>Dibuat (WIB)</th><th>Sumber histori</th></tr></thead>
+    <tbody>{% for v in versi %}<tr><td><a href="{% url 'detail_jadwal' v.pk %}">Lihat v{{ v.versi }}</a></td><td>{{ v.get_status_display }}</td>
+    <td>{{ v.dibuat|date:"j F Y, H.i" }}</td><td>{% include "jadwal/sumber.html" %}</td></tr>{% endfor %}</tbody></table></div>
+    {% else %}<p>Belum ada versi untuk bulan ini.</p>{% endif %}
+  </section>
+  <section class="bagian">
+    <h2>Penyusunan draf</h2>
+    <p><strong>Histori {{ bulan_lalu|date:"F Y" }}</strong> ·
+      {% if sumber_resmi %}Versi {{ sumber_resmi.versi }} sudah disahkan dan menjadi acuan.
+      {% elif riwayat %}Belum ada jadwal disahkan. {% if mode_simulasi %}Pilih versi draf yang akan dipakai.{% else %}Catat pengesahan <a href="?bulan={{ bulan_lalu|date:'Y-m' }}">bulan sebelumnya</a> terlebih dahulu.{% endif %}
+      {% else %}Belum tersedia. Pilih ringkasan histori atau mulai tanpa histori.{% endif %}</p>
+    {% if riwayat and not sumber_resmi %}<ul>{% for v in riwayat %}
+      <li><a href="{% url 'detail_jadwal' v.pk %}">v{{ v.versi }}</a> · {{ v.get_status_display }}</li>{% endfor %}</ul>{% endif %}
+    {% if perms.penjadwalan.add_versijadwal and siap %}
+    <form id="form-draf" class="formulir" method="post" enctype="multipart/form-data" action="{% url 'buat_jadwal' %}">
+      {% csrf_token %}{{ form.as_p }}
+      <button class="tombol">{% if versi %}Buat versi draf baru{% else %}Buat Draf{% endif %}</button>
+      <span id="proses-draf" role="status"></span>
+    </form>
+    {% elif not perms.penjadwalan.add_versijadwal %}<p>Akun ini memiliki akses baca untuk penyusunan jadwal.</p>{% endif %}
+  </section>
+  {% endif %}
+</div>
+{% endblock %}

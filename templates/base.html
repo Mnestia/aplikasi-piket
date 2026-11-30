@@ -10,14 +10,18 @@
 </head>
 <body>
   {% block lewati %}<a class="lewati" href="#utama">Lewati ke isi</a>{% endblock %}
+  {% if mode_simulasi %}<div class="mode"><div class="lebar">Mode simulasi</div></div>{% endif %}
   <header class="bilah">
     <div class="lebar bilah-isi">
       <a class="nama" href="{% url 'beranda' %}">Piket Kantor</a>
       <nav class="menu" aria-label="Menu utama">
+        <a href="{% url 'dashboard' %}">Dashboard</a>
         <a href="{% url 'personel' %}">Personel</a>
         <a href="{% url 'pangkat' %}">Pangkat</a>
         <a href="{% url 'ketidakhadiran' %}">Ketidakhadiran</a>
+        <a href="{% url 'jadwal_bulanan' %}">Jadwal Bulanan</a>
         <a href="{% url 'admin:index' %}">Pengaturan</a>
+        <a href="{% url 'beranda' %}#pedoman">Aturan piket</a>
         {% if user.is_authenticated %}
           <form method="post" action="{% url 'admin:logout' %}">{% csrf_token %}<button class="tautan">Keluar</button></form>
         {% endif %}

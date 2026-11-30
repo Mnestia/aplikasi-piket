@@ -1,5 +1,6 @@
 from datetime import time
 
+from django.conf import settings
 from django.db import models
 
 
@@ -28,9 +29,17 @@ class PengaturanPiket(models.Model):
 
 
 class VersiJadwal(models.Model):
+    class Status(models.TextChoices):
+        DRAF = "draf", "Draf"
+        RESMI = "resmi", "Resmi aktif"
+        ARSIP = "arsip", "Arsip resmi"
+
     periode = models.DateField()
     versi = models.PositiveIntegerField()
-    status = models.CharField(max_length=12, default="draf")
+    status = models.CharField(max_length=12, choices=Status, default=Status.DRAF)
+    aksi_pembuatan = models.UUIDField(null=True, unique=True, editable=False)
+    diperiksa = models.DateTimeField(null=True)
+    masalah = models.JSONField(default=list)
     dibuat = models.DateTimeField(auto_now_add=True)
     sebelumnya = models.ForeignKey("self", null=True, on_delete=models.PROTECT)
     sumber_histori = models.CharField(max_length=16)
@@ -42,7 +51,19 @@ class VersiJadwal(models.Model):
     optimal = models.BooleanField()
 
     class Meta:
-        constraints = [models.UniqueConstraint(fields=["periode", "versi"], name="unik_versi_bulanan")]
+        constraints = [
+            models.UniqueConstraint(fields=["periode", "versi"], name="unik_versi_bulanan"),
+            models.UniqueConstraint(fields=["periode"], condition=models.Q(status="resmi"), name="satu_versi_resmi"),
+        ]
+
+
+class Pengesahan(models.Model):
+    versi = models.OneToOneField(VersiJadwal, on_delete=models.PROTECT, related_name="pengesahan")
+    pejabat = models.CharField(max_length=160)
+    tanggal = models.DateField()
+    referensi = models.CharField(max_length=200, blank=True)
+    pencatat = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT)
+    dicatat = models.DateTimeField(auto_now_add=True)
 
 
 class PasanganBulanan(models.Model):

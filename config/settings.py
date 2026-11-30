@@ -16,6 +16,7 @@ if not SECRET_KEY:
 
 # runserver menyediakan aset statis lokal saat DEBUG aktif.
 DEBUG = True
+MODE_SIMULASI = False
 ALLOWED_HOSTS = ["127.0.0.1", "localhost"]
 
 INSTALLED_APPS = [
@@ -49,6 +50,7 @@ TEMPLATES = [
                 "django.template.context_processors.request",
                 "django.contrib.auth.context_processors.auth",
                 "django.contrib.messages.context_processors.messages",
+                "config.konteks.mode_kerja",
             ]
         },
     }
