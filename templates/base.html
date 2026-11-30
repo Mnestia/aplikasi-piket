@@ -1,0 +1,34 @@
+{% load static %}
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block judul %}Sistem Penjadwalan Piket Kantor{% endblock %}</title>
+  <link rel="stylesheet" href="{% static 'css/piket.css' %}">
+  {% block skrip %}{% endblock %}
+</head>
+<body>
+  {% block lewati %}<a class="lewati" href="#utama">Lewati ke isi</a>{% endblock %}
+  <header class="bilah">
+    <div class="lebar bilah-isi">
+      <a class="nama" href="{% url 'beranda' %}">Piket Kantor</a>
+      <nav class="menu" aria-label="Menu utama">
+        <a href="{% url 'personel' %}">Personel</a>
+        <a href="{% url 'pangkat' %}">Pangkat</a>
+        <a href="{% url 'ketidakhadiran' %}">Ketidakhadiran</a>
+        <a href="{% url 'admin:index' %}">Pengaturan</a>
+        {% if user.is_authenticated %}
+          <form method="post" action="{% url 'admin:logout' %}">{% csrf_token %}<button class="tautan">Keluar</button></form>
+        {% endif %}
+      </nav>
+    </div>
+  </header>
+  <main id="utama">
+    {% if messages %}
+      <div class="lebar" role="status">{% for pesan in messages %}<p class="pesan">{{ pesan }}</p>{% endfor %}</div>
+    {% endif %}
+    {% block isi %}{% endblock %}
+  </main>
+</body>
+</html>

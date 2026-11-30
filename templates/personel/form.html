@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+{% load static %}
+{% block judul %}{% if objek %}Edit{% else %}Tambah{% endif %} {{ nama_objek }} | Piket Kantor{% endblock %}
+{% block skrip %}{% if form.sehari_penuh %}<script defer src="{% static 'js/periode.js' %}"></script>{% endif %}{% endblock %}
+{% block isi %}
+<div class="lebar ruang">
+  <a href="{% url tujuan %}">Kembali ke daftar {{ nama_objek }}</a>
+  <div class="kepala"><h1>{% if objek %}Edit{% else %}Tambah{% endif %} {{ nama_objek }}</h1></div>
+  {% if tujuan == "pangkat" %}<p>Urutan lintas TNI/PNS pada data demo hanya untuk simulasi.</p>{% endif %}
+  <form class="formulir" method="post">
+    {% csrf_token %}
+    {{ form.non_field_errors }}
+    {% for field in form %}
+      <div class="bidang" data-bidang="{{ field.name }}">
+        {{ field.label_tag }} {{ field }}
+        {% if field.help_text %}<small id="{{ field.auto_id }}_helptext">{{ field.help_text }}</small>{% endif %}
+        {{ field.errors }}
+      </div>
+    {% endfor %}
+    <button class="tombol">Simpan</button>
+  </form>
+  {% if tanggal_form %}
+    <section class="cek" id="cek-shift">
+      <h2>Periksa ketersediaan shift</h2>
+      <form class="saring" action="#cek-shift" method="get">
+        <div>{{ tanggal_form.tanggal.label_tag }}{{ tanggal_form.tanggal }}{{ tanggal_form.tanggal.errors }}</div>
+        <button class="tombol">Periksa shift</button>
+      </form>
+      {% if mulai %}<p role="status"><strong>{% if tersedia %}Tersedia{% else %}Tidak tersedia{% endif %}</strong> untuk shift {{ mulai|date:"j F Y, H.i" }} sampai {{ selesai|date:"j F Y, H.i" }} WIB.</p>{% endif %}
+    </section>
+  {% endif %}
+</div>
+{% endblock %}

@@ -1,0 +1,12 @@
+{% extends "base.html" %}
+{% block judul %}Pangkat dan golongan | Piket Kantor{% endblock %}
+{% block isi %}
+<div class="lebar ruang">
+  <div class="kepala"><h1>Pangkat dan golongan</h1><a class="tombol" href="{% url 'pangkat_tambah' %}">Tambah pangkat</a></div>
+  <p>Angka yang lebih besar menunjukkan tingkat yang lebih tinggi. Urutan lintas TNI/PNS pada data demo hanya untuk simulasi.</p>
+  <div class="tabel"><table><thead><tr><th>Pangkat/golongan</th><th>Kelompok</th><th>Tingkat</th></tr></thead>
+  <tbody>{% for pangkat in baris %}
+    <tr><td><a href="{% url 'pangkat_edit' pangkat.pk %}">{{ pangkat.nama }}</a>{% if pangkat.kode_demo %} · Simulasi{% endif %}</td><td>{{ pangkat.kelompok }}</td><td>{{ pangkat.tingkat }}</td></tr>
+  {% empty %}<tr><td colspan="3">Belum ada pangkat atau golongan.</td></tr>{% endfor %}</tbody></table></div>
+</div>
+{% endblock %}

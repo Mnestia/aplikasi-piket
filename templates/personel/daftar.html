@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+{% block judul %}Personel | Piket Kantor{% endblock %}
+{% block isi %}
+<div class="lebar ruang">
+  <div class="kepala"><h1>Personel</h1><a class="tombol" href="{% url 'personel_tambah' %}">Tambah personel</a></div>
+  <p>Status per {{ acuan|date:"j F Y, H.i" }} WIB. Pilih nama untuk mengubah data atau memeriksa ketersediaan satu shift.</p>
+  <form class="saring" method="get">
+    <label>Cari nama atau NIP/NRP<input type="search" name="q" value="{{ cari }}"></label>
+    <label>Status<select name="status"><option value="">Semua status</option>{% for opsi in pilihan %}<option {% if opsi == status %}selected{% endif %}>{{ opsi }}</option>{% endfor %}</select></label>
+    <button class="tombol">Tampilkan</button>
+    {% if cari or status %}<a href="{% url 'personel' %}">Hapus filter</a>{% endif %}
+  </form>
+  <div class="tabel"><table>
+    <thead><tr><th>Nama</th><th>NIP/NRP</th><th>Pangkat/golongan</th><th>Status</th></tr></thead>
+    <tbody>{% for orang in baris %}
+      <tr><td><a href="{% url 'personel_edit' orang.pk %}">{{ orang.nama }}</a></td><td>{{ orang.nip_nrp }}</td><td>{{ orang.pangkat }}</td><td>{{ orang.status }}</td></tr>
+    {% empty %}<tr><td colspan="4">Tidak ada personel yang sesuai.</td></tr>{% endfor %}</tbody>
+  </table></div>
+</div>
+{% endblock %}

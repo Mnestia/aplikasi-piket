@@ -1,23 +1,9 @@
-{% load static %}
-<!doctype html>
-<html lang="id">
-<head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Sistem Penjadwalan Piket Kantor</title>
-  <link rel="stylesheet" href="{% static 'css/piket.css' %}">
-</head>
-<body>
-  <a class="lewati" href="#pedoman">Lewati ke aturan piket</a>
-  <header class="bilah">
-    <div class="lebar bilah-isi">
-      <span class="nama">Piket Kantor</span>
-      <time datetime="{% now 'Y-m-d' %}">{% now "l, j F Y" %}</time>
-    </div>
-  </header>
-  <main>
+{% extends "base.html" %}
+{% block lewati %}<a class="lewati" href="#pedoman">Lewati ke aturan piket</a>{% endblock %}
+{% block isi %}
     <div class="sampul">
       <div class="lebar">
+        <time datetime="{% now 'Y-m-d' %}">{% now "l, j F Y" %}</time>
         <h1>Sistem Penjadwalan Piket Kantor</h1>
         <a class="tombol" href="#pedoman">Baca aturan piket</a>
       </div>
@@ -35,6 +21,4 @@
         {{ aturan|safe }}
       </article>
     </div>
-  </main>
-</body>
-</html>
+{% endblock %}
