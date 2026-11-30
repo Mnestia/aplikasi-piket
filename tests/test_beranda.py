@@ -1,4 +1,7 @@
+import re
+from pathlib import Path
 from secrets import token_urlsafe
+from tempfile import TemporaryDirectory
 
 from django.contrib.auth import get_user_model
 from django.contrib.staticfiles import finders
@@ -47,6 +50,31 @@ class AksesOperatorTests(TestCase):
                 self.assertContains(halaman, "aria-current=", count=1)
                 if menu in ("personel", "pangkat"):
                     self.assertContains(halaman, 'class="kelompok-personel bagian-aktif"')
+
+    def test_dashboard_memperbarui_url_aset_yang_isinya_berubah(self):
+        self.client.force_login(self.staf)
+
+        def url_header():
+            html = self.client.get(reverse("dashboard")).text
+            return tuple(re.search(rf'"/static/{nama}\?v=([0-9a-f]+)"', html)[1]
+                         for nama in (r"css/piket\.css", r"js/navigasi\.js"))
+
+        with TemporaryDirectory() as folder, self.settings(STATICFILES_DIRS=[Path(folder)]):
+            css = Path(folder, "css", "piket.css")
+            js = Path(folder, "js", "navigasi.js")
+            for berkas in (css, js):
+                berkas.parent.mkdir()
+                berkas.write_bytes(b"lama")
+            awal = url_header()
+            self.assertEqual(url_header(), awal)
+            css.write_bytes(b"baru")
+            sesudah_css = url_header()
+            self.assertNotEqual(sesudah_css[0], awal[0])
+            self.assertEqual(sesudah_css[1], awal[1])
+            js.write_bytes(b"baru")
+            sesudah_js = url_header()
+            self.assertEqual(sesudah_js[0], sesudah_css[0])
+            self.assertNotEqual(sesudah_js[1], sesudah_css[1])
 
     def test_gagal_dan_akun_bukan_staf(self):
         biasa = get_user_model().objects.create_user("bukan-staf", password=self.sandi)
