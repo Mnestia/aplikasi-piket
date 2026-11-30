@@ -6,6 +6,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>{% block judul %}Sistem Penjadwalan Piket Kantor{% endblock %}</title>
   <link rel="stylesheet" href="{% static 'css/piket.css' %}">
+  <script src="{% static 'js/navigasi.js' %}" defer></script>
   {% block skrip %}{% endblock %}
 </head>
 <body{% block atribut_badan %}{% endblock %}>
@@ -16,15 +17,34 @@
       {% if user.is_active and user.is_staff %}
       <a class="nama" href="{% url 'dashboard' %}">Piket Kantor</a>
       <nav class="menu" aria-label="Menu utama">
-        <a href="{% url 'dashboard' %}">Dashboard</a>
-        <a href="{% url 'personel' %}">Personel</a>
-        <a href="{% url 'pangkat' %}">Pangkat</a>
-        <a href="{% url 'ketidakhadiran' %}">Ketidakhadiran</a>
-        <a href="{% url 'jadwal_bulanan' %}">Jadwal Bulanan</a>
-        <a href="{% url 'admin:index' %}">Pengaturan</a>
-        <a href="{% url 'aturan_piket' %}">Aturan Piket</a>
-        <form method="post" action="{% url 'admin:logout' %}">{% csrf_token %}<button class="tautan">Keluar</button></form>
+        <button type="button" class="tombol-menu" aria-expanded="false" aria-controls="menu-utama">Menu <span aria-hidden="true">▾</span></button>
+        <div class="menu-utama" id="menu-utama">
+          <a href="{% url 'dashboard' %}"{% if menu_aktif == "dashboard" %} aria-current="{{ jenis_aktif }}"{% endif %}>Dashboard</a>
+          <a href="{% url 'jadwal_bulanan' %}"{% if menu_aktif == "jadwal_bulanan" %} aria-current="{{ jenis_aktif }}"{% endif %}>Jadwal Bulanan</a>
+          <a href="{% url 'ketidakhadiran' %}"{% if menu_aktif == "ketidakhadiran" %} aria-current="{{ jenis_aktif }}"{% endif %}>Ketidakhadiran</a>
+          <div class="kelompok-personel{% if menu_aktif == 'personel' or menu_aktif == 'pangkat' %} bagian-aktif{% endif %}">
+            <span class="judul-personel">Data Personel</span>
+            <button type="button" class="tombol-personel" aria-expanded="false" aria-controls="menu-personel">Data Personel <span aria-hidden="true">▾</span></button>
+            <div class="panel-menu" id="menu-personel">
+              <a href="{% url 'personel' %}"{% if menu_aktif == "personel" %} aria-current="{{ jenis_aktif }}"{% endif %}>Personel</a>
+              <a href="{% url 'pangkat' %}"{% if menu_aktif == "pangkat" %} aria-current="{{ jenis_aktif }}"{% endif %}>Pangkat</a>
+            </div>
+          </div>
+        </div>
       </nav>
+      <div class="menu-akun{% if menu_aktif == 'aturan_piket' %} bagian-aktif{% endif %}">
+        <button type="button" class="tombol-akun" aria-label="Menu akun" aria-expanded="false" aria-controls="menu-akun">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true" focusable="false">
+            <circle cx="12" cy="8" r="3.4"/><path d="M4.5 20a7.5 7.5 0 0 1 15 0"/>
+          </svg>
+        </button>
+        <div class="panel-menu" id="menu-akun">
+          <a href="{% url 'aturan_piket' %}"{% if menu_aktif == "aturan_piket" %} aria-current="page"{% endif %}>Aturan Piket</a>
+          <a href="{% url 'admin:index' %}">Pengaturan</a>
+          <hr>
+          <form method="post" action="{% url 'admin:logout' %}">{% csrf_token %}<button type="submit">Keluar</button></form>
+        </div>
+      </div>
       {% else %}
       <span class="nama">Piket Kantor</span>
       {% endif %}

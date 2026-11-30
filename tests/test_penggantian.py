@@ -71,6 +71,7 @@ class PenggantianTests(TestCase):
 
     def alur(self, url):
         halaman = self.client.get(url)
+        self.assertContains(halaman, f'href="{reverse("jadwal_bulanan")}" aria-current="location"')
         pilihan = {"alasan": "Dinas luar kantor"}
         for b in halaman.context["baris"]:
             for k in b["kursi"]:
@@ -94,6 +95,7 @@ class PenggantianTests(TestCase):
         url = self.satu(self.jan, SABTU)
         token = self.alur(url)
         detail = self.client.post(url, {"konfirmasi": token}, follow=True)
+        self.assertContains(detail, f'href="{reverse("jadwal_bulanan")}" aria-current="location"')
         self.assertContains(detail, "Menunggu pengesahan")
         self.assertContains(detail, self.admin.username)
         self.assertContains(detail, "Dinas luar kantor")

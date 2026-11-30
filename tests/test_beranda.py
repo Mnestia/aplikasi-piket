@@ -33,6 +33,21 @@ class AksesOperatorTests(TestCase):
         self.assertContains(dashboard, reverse("aturan_piket"))
         self.assertContains(dashboard, reverse("admin:index"))
 
+    def test_menu_menandai_halaman_dan_bagian_formulir(self):
+        self.client.force_login(self.staf)
+        for rute, menu in [
+            ("dashboard", "dashboard"), ("jadwal_bulanan", "jadwal_bulanan"),
+            ("personel_tambah", "personel"), ("pangkat", "pangkat"),
+            ("ketidakhadiran_tambah", "ketidakhadiran"), ("aturan_piket", "aturan_piket"),
+        ]:
+            with self.subTest(rute=rute):
+                halaman = self.client.get(reverse(rute))
+                jenis = "page" if rute == menu else "location"
+                self.assertContains(halaman, f'href="{reverse(menu)}" aria-current="{jenis}"')
+                self.assertContains(halaman, "aria-current=", count=1)
+                if menu in ("personel", "pangkat"):
+                    self.assertContains(halaman, 'class="kelompok-personel bagian-aktif"')
+
     def test_gagal_dan_akun_bukan_staf(self):
         biasa = get_user_model().objects.create_user("bukan-staf", password=self.sandi)
         for username, password in [(self.staf.username, token_urlsafe()), (biasa.username, self.sandi)]:
