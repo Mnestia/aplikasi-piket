@@ -1,6 +1,6 @@
 # Sistem Penjadwalan Piket Kantor
 
-Aplikasi Django untuk satu komputer admin Windows. Beranda menyajikan [aturan piket](docs/aturan-piket.md). Pada Tahap 2, admin dapat mengelola personel, pangkat/golongan, dan periode ketidakhadiran serta memeriksa ketersediaan per shift.
+Aplikasi Django untuk satu komputer admin Windows. Beranda menyajikan [aturan piket](docs/aturan-piket.md). Admin mengelola personel, pangkat/golongan, dan ketidakhadiran melalui website. Pada Tahap 3, admin menyusun dan memeriksa draf bulanan dari PowerShell.
 
 ## Instalasi pertama
 
@@ -89,11 +89,76 @@ Demo berisi 36 personel buatan bernama **Petugas Simulasi 01–36** dengan ident
 
 Command mengenali setiap baris melalui kode demo tetap dan hanya menambahkan baris yang belum ada. Nama, NIP/NRP, tingkat pangkat, atau waktu kembali yang sudah diedit tetap tersimpan saat command diulang. Jika NIP/NRP atau nama pangkat dalam kelompok yang sama berbenturan dengan data lokal lain, transaksi dibatalkan dan penyebabnya dilaporkan.
 
-## Acuan untuk Tahap 3
+## Menyusun dan memeriksa draf bulanan
 
-Gunakan `personel.ketersediaan.tersedia_untuk_shift(personel, mulai, selesai)` untuk memeriksa kandidat. Masukkan dua `datetime` berzona waktu dengan akhir sesudah awal. Fungsi mengembalikan boolean dan menolak rentang tidak valid dengan `ValueError`. Jika ketidakhadiran atau pindah tugas mulai tepat saat shift berakhir, shift itu masih dapat dijalani.
+Semua contoh di bagian ini memakai **simulasi.sqlite3** di folder proyek. Opsi `--settings=config.simulasi` memilih database tersebut untuk satu perintah. Untuk instalasi kerja, terapkan migration dengan `.\.venv\Scripts\python.exe manage.py migrate`. Gunakan konfigurasi biasa ketika memang ingin menyusun jadwal dari data operator.
 
-Pangkat pada personel merujuk ke data master yang dapat diedit. Saat pengesahan diimplementasikan, simpan hasil `personel.pangkat.snapshot()` sebagai salinan nilai pada masing-masing baris petugas versi jadwal yang disahkan, misalnya dalam `JSONField`. Salinan memuat nama pangkat, kelompok, dan tingkat saat pengesahan. Cetakan dan riwayat versi tersebut harus membaca salinan itu. Revisi yang disahkan memiliki salinannya sendiri.
+### Simulasi pertama
+
+Dari folder proyek, siapkan database demo dan buat dua draf berurutan. Contoh ini dimulai pada Januari 2027 agar Sabtu 30 Januari dan Kamis 4 Februari berada di dua bulan berbeda.
+
+```powershell
+.\.venv\Scripts\python.exe manage.py migrate --settings=config.simulasi
+.\.venv\Scripts\python.exe manage.py seed_demo --settings=config.simulasi
+.\.venv\Scripts\python.exe manage.py buat_jadwal 2027-01 --tanpa-histori --dua-bulan --batas-detik 30 --settings=config.simulasi
+```
+
+Dengan `--tanpa-histori`, rotasi pasangan, larangan mengulang nomor tanggal, larangan Sabtu dua bulan beruntun, serta jeda dan Kamis bawaan dari bulan sebelumnya belum dapat diperiksa untuk bulan pertama. Untuk bulan kedua, mesin otomatis memakai versi tersimpan bulan pertama. Pemeriksaan dan penyimpanan dua bulan dalam perintah ini berada dalam satu transaksi.
+
+Jika kedua draf sudah tersedia, langsung periksa versi yang diinginkan. Opsi `--rincian` menampilkan nama, NIP/NRP, pangkat, tingkat, dan peran dasar serta berlaku untuk setiap tanggal.
+
+```powershell
+.\.venv\Scripts\python.exe manage.py periksa_jadwal 2027-01 --versi 1 --settings=config.simulasi
+.\.venv\Scripts\python.exe manage.py periksa_jadwal 2027-02 --versi 1 --rincian --settings=config.simulasi
+```
+
+Untuk membuat **satu bulan** setelah Februari, jalankan perintah berikut. Batas waktu pencarian standar 20 detik per bulan dan dapat diubah dengan `--batas-detik`.
+
+```powershell
+.\.venv\Scripts\python.exe manage.py buat_jadwal 2027-03 --batas-detik 30 --settings=config.simulasi
+```
+
+Menjalankan penyusunan lagi untuk bulan yang sama akan ditolak. Tambahkan `--versi-baru` jika memang ingin membuat draf berikutnya. Setiap draf menyimpan versi bulan sebelumnya yang dipakai. Draf bulan berikutnya yang telah tersimpan tetap merujuk ke versi lamanya. Untuk mengikuti perubahan, buat juga versi baru bulan berikutnya. Pemeriksaan tanpa `--versi` menampilkan versi terbaru.
+
+### Memulai dengan ringkasan histori
+
+Jika riwayat bulan sebelumnya berasal dari instalasi lain, ekspor ringkasannya dari instalasi sumber. Simpan berkas ini dalam folder cadangan lokal karena berisi NIP/NRP dan tanggal tugas.
+
+```powershell
+New-Item -ItemType Directory -Force .\backups | Out-Null
+.\.venv\Scripts\python.exe manage.py periksa_jadwal 2027-01 --versi 1 --ekspor-histori .\backups\histori-2027-01.json --settings=config.simulasi
+```
+
+Pada instalasi tujuan yang memiliki personel dengan NIP/NRP yang cocok dan belum memiliki draf Januari, salin berkas ke folder `backups`, lalu jalankan:
+
+```powershell
+.\.venv\Scripts\python.exe manage.py buat_jadwal 2027-02 --histori .\backups\histori-2027-01.json --settings=config.simulasi
+```
+
+Ringkasan JSON juga dapat disiapkan dari catatan kantor. Gunakan empat isian berikut. Identitas harus berupa teks agar nol di depan tetap tersimpan.
+
+| Isian | Isi |
+| --- | --- |
+| `periode` | Bulan sebelumnya dalam format `YYYY-MM`. |
+| `pasangan` | Daftar pasangan tetap, masing-masing berupa daftar dua NIP/NRP. Keluarkan pasangan Kamis bawaan dari daftar bulanan. |
+| `dasar` | Objek dengan satu entri per tanggal kalender. Kunci berbentuk `YYYY-MM-DD`, nilainya dua NIP/NRP dasar hari itu. Seluruh tanggal diperlukan untuk menelusuri nomor tanggal, tugas Sabtu, dan masa bebas Minggu–Rabu. |
+| `kamis_lintas` | Objek yang memetakan tanggal Kamis bulan berikutnya ke dua NIP/NRP dasar Sabtu asal. Gunakan `{}` bila tidak ada kewajiban terbuka. |
+
+### Membaca hasil
+
+Mesin menggunakan `tersedia_untuk_shift` yang juga dipakai halaman Personel. Setiap versi merekam jam serah terima, ketersediaan sepanjang shift, identitas dan pangkat saat penyusunan, pasangan bulanan, peran dasar serta berlaku, alasan penggantian, dan kewajiban tiap Sabtu. Pemeriksa independen mengaudit aturan sebelum penyimpanan dan memeriksa ulang baris yang tersimpan. Perubahan data master kelak tidak mengubah laporan versi lama.
+
+CP-SAT terlebih dahulu mencoba satu susunan pasangan untuk memperoleh draf awal. Bila diperlukan, pencarian dilanjutkan dengan seluruh pilihan pasangan. Sasaran pemerataan mengutamakan jumlah tugas berlaku dalam kisaran rata-rata kandidat, lalu mengurangi penumpukan tugas dalam rentang empat hari. Ini sasaran lunak. Hasil sah dapat disimpan ketika pemerataan belum terbukti optimal. Bila terbukti mustahil atau waktu habis sebelum solusi ditemukan, perintah melaporkan hasil tersebut dan membatalkan penyimpanan.
+
+Ringkasan mencantumkan pasangan, beban dan Sabtu dasar serta berlaku per orang, cadangan, perbedaan tugas, dan kewajiban lintas bulan. Cadangan adalah kandidat yang tersedia setidaknya untuk satu shift dan tidak memiliki pasangan bulanan. Ia masih dapat bertugas sebagai pengganti. Penugasan dasar tetap menentukan rotasi, kewajiban Kamis, dan kuota Sabtu. Semua versi pada tahap ini berstatus **draf**.
+
+**Contoh dari simulasi yang diperiksa.** Pada Sabtu 30 Januari 2027, Petugas Simulasi 18 dan 21 mendapat tugas dasar. Keduanya bebas dari tugas dasar pada 31 Januari–3 Februari. Untuk menguji penggantian, pada database simulasi ditambahkan cuti Petugas 18 tanggal 5 Februari pukul 06.00–10.00 WIB. Dua jam pertama cuti beririsan dengan akhir shift Kamis 4 Februari. Draf Februari v1 tetap mencatat 18 dan 21 pada jadwal dasar, sedangkan jadwal berlaku mencatat 22 dan 21. Nomor petugas dapat berbeda pada penyusunan baru.
+
+Untuk mengulangi pengujian dengan data sementara, jalankan perintah berikut. Tes memilih kasus dari hasil solver, mencatat cuti, memeriksa jadwal berlaku dan rotasi, lalu menguji bahwa laporan versi lama tetap sama setelah data pangkat diubah.
+
+```powershell
+.\.venv\Scripts\python.exe manage.py test tests.test_jadwal
+```
 
 ## Struktur proyek
 

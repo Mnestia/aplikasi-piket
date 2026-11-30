@@ -25,3 +25,50 @@ class PengaturanPiket(models.Model):
 
     def __str__(self):
         return f"Serah terima pukul {self.jam_serah_terima:%H.%M} WIB"
+
+
+class VersiJadwal(models.Model):
+    periode = models.DateField()
+    versi = models.PositiveIntegerField()
+    status = models.CharField(max_length=12, default="draf")
+    dibuat = models.DateTimeField(auto_now_add=True)
+    sebelumnya = models.ForeignKey("self", null=True, on_delete=models.PROTECT)
+    sumber_histori = models.CharField(max_length=16)
+    histori = models.JSONField()
+    jam = models.TimeField()
+    # Kunci adalah PK personel saat penyusunan. Semua keluaran riwayat membaca salinan ini.
+    personel = models.JSONField()
+    tersedia = models.JSONField()
+    optimal = models.BooleanField()
+
+    class Meta:
+        constraints = [models.UniqueConstraint(fields=["periode", "versi"], name="unik_versi_bulanan")]
+
+
+class PasanganBulanan(models.Model):
+    versi = models.ForeignKey(VersiJadwal, related_name="pasangan", on_delete=models.CASCADE)
+    pa = models.ForeignKey("personel.Personel", related_name="+", on_delete=models.PROTECT)
+    anggota = models.ForeignKey("personel.Personel", related_name="+", on_delete=models.PROTECT)
+
+    class Meta:
+        constraints = [models.UniqueConstraint(fields=["versi", "pa", "anggota"], name="unik_pasangan_versi")]
+
+
+class Shift(models.Model):
+    versi = models.ForeignKey(VersiJadwal, related_name="shift", on_delete=models.CASCADE)
+    tanggal = models.DateField()
+    dasar_pa = models.ForeignKey("personel.Personel", related_name="+", on_delete=models.PROTECT)
+    dasar_anggota = models.ForeignKey("personel.Personel", related_name="+", on_delete=models.PROTECT)
+    berlaku_pa = models.ForeignKey("personel.Personel", related_name="+", on_delete=models.PROTECT)
+    berlaku_anggota = models.ForeignKey("personel.Personel", related_name="+", on_delete=models.PROTECT)
+    alasan = models.CharField(max_length=200, blank=True)
+
+    class Meta:
+        ordering = ["tanggal"]
+        constraints = [models.UniqueConstraint(fields=["versi", "tanggal"], name="unik_shift_versi")]
+
+
+class KewajibanKamis(models.Model):
+    # Dua kursi selalu berasal dari penugasan DASAR pada Sabtu versi ini.
+    sabtu = models.OneToOneField(Shift, on_delete=models.CASCADE)
+    kamis = models.DateField()
