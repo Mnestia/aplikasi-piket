@@ -4,7 +4,8 @@ from django.conf import settings
 from django.db import transaction
 from django.utils import timezone
 
-from laporan.models import PEJABAT_PENGESAH
+from laporan.models import CetakanJadwal, PengaturanDokumen
+from laporan.pdf import render_pdf
 from personel.ketersediaan import WIB, tersedia_untuk_shift
 from personel.models import Personel
 from .arsip import baca_versi, versi_bulan_lalu
@@ -64,7 +65,7 @@ def rekam_pemeriksaan(versi):
 
 
 @transaction.atomic
-def catat_pengesahan(pk, akun, tanggal, referensi):
+def catat_pengesahan(pk, akun, tanggal, referensi, nomor_dokumen="", tanggal_dokumen=None):
     versi = VersiJadwal.objects.select_for_update().get(pk=pk)
     if Pengesahan.objects.filter(versi=versi).exists():
         return "Pengesahan versi ini sudah tercatat."
@@ -73,8 +74,11 @@ def catat_pengesahan(pk, akun, tanggal, referensi):
     if rekam_pemeriksaan(versi):
         return "Pengesahan dibatalkan. Tinjau temuan pemeriksaan terkini."
     VersiJadwal.objects.filter(periode=versi.periode, status="resmi").update(status="arsip")
-    Pengesahan.objects.create(versi=versi, pejabat=PEJABAT_PENGESAH, tanggal=tanggal,
-                              referensi=referensi, pencatat=akun)
+    pengaturan = PengaturanDokumen.objects.get(pk=1)
+    pengesahan = Pengesahan.objects.create(versi=versi, pejabat=pengaturan.pejabat_pengesah, tanggal=tanggal,
+                                          referensi=referensi, pencatat=akun, nomor_dokumen=nomor_dokumen,
+                                          tanggal_dokumen=tanggal_dokumen)
+    CetakanJadwal.objects.create(versi=versi, disahkan=True, pdf=render_pdf(versi, pengaturan, pengesahan))
     versi.status = "resmi"
     versi.save(update_fields=["status"])
     return f"Pengesahan v{versi.versi} tercatat. Versi ini menjadi jadwal resmi aktif."

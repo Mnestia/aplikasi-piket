@@ -6,13 +6,14 @@ Aplikasi Django untuk satu komputer admin Windows. Admin dapat melihat shift yan
 
 Gunakan PowerShell dari folder proyek. Instalasi ini diuji dengan Python 3.14.4 64-bit, Django 5.2.19, dan Google OR-Tools 9.15.6755. Siapkan koneksi internet untuk memasang dependensi. Setelah terpasang, aplikasi dan CSS dapat digunakan secara luring.
 
-1. Buat virtual environment dengan Python 3.14 yang terpasang.
+1. Pasang Python 3.14 untuk Windows x64. Untuk menggunakan versi yang diuji, pilih **Windows installer (64-bit)** di bagian **Files**, jalankan penginstal, lalu buka PowerShell di folder proyek. [Unduhan Python 3.14.4](https://www.python.org/downloads/release/python-3144/)
 
    ```powershell
-   python3.14 -m venv .venv
+   py -3.14 --version
+   py -3.14 -m venv .venv
    ```
 
-   Jika menggunakan Python Launcher untuk Windows, perintah yang setara adalah `py -3.14 -m venv .venv`.
+   Jika komputer menyediakan perintah `python3.14`, dapat pula digunakan `python3.14 -m venv .venv`.
 
 2. Pasang dependensi dan buat kunci rahasia khusus komputer ini.
 
@@ -34,9 +35,15 @@ Gunakan PowerShell dari folder proyek. Instalasi ini diuji dengan Python 3.14.4 
 
    Impor yang berhasil menampilkan `CpModel`. File `db.sqlite3` terbentuk di folder proyek. Semua perintah di atas langsung memakai Python dalam `.venv` dan dapat dijalankan tanpa aktivasi.
 
+4. Buat akun admin lokal sekali. Isikan nama pengguna dan kata sandi pilihan Anda di terminal.
+
+   ```powershell
+   .\.venv\Scripts\python.exe manage.py createsuperuser
+   ```
+
 ## Menjalankan aplikasi
 
-Setelah instalasi pertama, jalankan perintah berikut dari folder proyek.
+Klik dua kali **jalankan.bat** di folder proyek. Jendela peluncur menampilkan alamat dashboard atau langkah instalasi yang masih diperlukan. Biarkan jendelanya terbuka selama bekerja. Untuk menjalankan dari PowerShell, gunakan perintah berikut.
 
 ```powershell
 .\.venv\Scripts\python.exe manage.py runserver 127.0.0.1:8000
@@ -78,6 +85,16 @@ Pilih menu dari beranda. Django akan meminta login saat pertama kali membuka hal
 **Periode sehari penuh** mencakup tanggal pertama dan tanggal terakhir. Misalnya, cuti tanggal 7–9 Desember berakhir tanggal 10 Desember pukul 00.00 WIB. Untuk mencatat **kepulangan dari BP**, buka catatan BP terbuka dan isi waktu selesai. Jika BP awalnya sehari penuh dan personel kembali pada jam tertentu, kosongkan centang **Sehari penuh**, periksa waktu mulai, lalu isi waktu kembali. Setelah menyimpan, buka nama personel dan pilih **Periksa shift**. Kepulangan tepat saat serah terima membolehkan penugasan sejak saat itu jika personel memenuhi syarat lainnya.
 
 ## Meninjau dan mencatat pengesahan
+
+**Urutan kerja harian**
+
+1. Di **Ketidakhadiran**, catat rentang cuti, dinas luar, pendidikan, atau BP.
+2. Di **Jadwal Bulanan**, pilih bulan, buat draf, lalu pilih **Periksa Draf**.
+3. Sebelum **Catat Pengesahan**, buka **Pengaturan → Pengaturan dokumen**. Isi kop sesuai naskah kantor, nama, pangkat dan identitas pejabat, serta keterangan lampiran bila ada. Pada formulir pengesahan, isikan nomor dan tanggal dokumen jika tersedia. Aplikasi menyimpan PDF resmi bersamaan dengan keputusan pejabat.
+4. Bila personel berhalangan, buka **Ganti Petugas** dari shift atau catatan ketidakhadiran. Tinjau kedua peran, simpan revisi, periksa, lalu catat pengesahannya.
+5. Buka versi yang diinginkan dari **Jadwal Bulanan**. Periksa bulan, nomor versi dan status di bagian **Pemeriksaan dan pengesahan**. Pilih **Unduh PDF Draf** atau **Unduh PDF Resmi**. Cetakan resmi lama dapat dibuka kembali melalui versi berstatus **Arsip resmi**.
+
+**Pemeriksaan draf**
 
 1. Buka **Jadwal Bulanan**. Pilih bulan dan tinjau sumber histori. Aplikasi kerja memakai versi resmi aktif bulan lalu. Jika bulan lalu baru memiliki draf, sahkan dahulu. Jika belum ada riwayat, pilih impor berkas ringkasan JSON atau **Mulai tanpa histori** secara eksplisit.
 2. Klik **Buat Draf** atau **Buat versi draf baru**. Draf dengan solusi sah dapat ditinjau meskipun pemerataan belum terbukti optimal. Waktu habis sebelum ada solusi dan kondisi yang terbukti mustahil menghasilkan pesan tersendiri.
@@ -211,3 +228,26 @@ Panduan [Ganti Petugas dan PDF per versi](docs/penggantian.md) menjelaskan cara 
 ## Penyimpanan lokal
 
 Simpan unggahan di `media/`, ekspor PDF di `exports/`, dan cadangan database di `backups/`. Git mengabaikan direktori tersebut, `.env` beserta varian lokalnya, `.venv/`, serta database SQLite dan file pendampingnya. Simpan kredensial dan data personel asli hanya di komputer admin. Simpan kode sumber, migration, dokumentasi, dan perintah pembuat data demo fiktif di Git.
+
+### Cadangkan dan pulihkan database kerja
+
+Arsip PDF resmi, akun lokal, personel, dan riwayat pengesahan berada di `db.sqlite3`. Folder `exports/` berisi salinan yang diunduh. Skrip berikut memakai fasilitas pencadangan SQLite, memeriksa integritas salinan, dan hanya menulis ke nama berkas baru.
+
+```powershell
+$capWaktu = Get-Date -Format yyyyMMdd-HHmmss
+$cadangan = ".\backups\piket-$capWaktu.sqlite3"
+.\.venv\Scripts\python.exe .\scripts\salin_database.py .\db.sqlite3 $cadangan
+```
+
+Simpan salinan cadangan di lokasi privat yang terpisah dari komputer kerja. Simpan juga `.env` secara privat dan `media/` bila berisi unggahan kantor.
+
+Untuk pemulihan, siapkan **folder proyek baru** dengan versi aplikasi yang sama, Python, `.venv`, dependensi, dan `.env`. Lakukan pemulihan sebelum menjalankan migration atau server di folder itu, saat `db.sqlite3` tujuan belum ada. Salin satu berkas cadangan pilihan ke `.\backups\untuk-dipulihkan.sqlite3`, lalu jalankan dari folder baru tersebut.
+
+```powershell
+.\.venv\Scripts\python.exe .\scripts\salin_database.py .\backups\untuk-dipulihkan.sqlite3 .\db.sqlite3
+.\.venv\Scripts\python.exe manage.py migrate
+.\.venv\Scripts\python.exe manage.py check
+.\.venv\Scripts\python.exe manage.py runserver 127.0.0.1:8002
+```
+
+Masuk dengan akun dari cadangan. Buka [Jadwal Bulanan hasil pemulihan](http://127.0.0.1:8002/jadwal/) dan unduh PDF resmi dari versi terdahulu. Cocokkan dengan salinan sebelumnya menggunakan `Get-FileHash -Algorithm SHA256`. Setelah hasilnya sesuai, hentikan kedua server dengan Ctrl+C dan gunakan **jalankan.bat** dari folder hasil pemulihan untuk kembali ke port 8000.

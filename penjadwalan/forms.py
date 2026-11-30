@@ -57,3 +57,6 @@ class DrafForm(forms.Form):
 class PengesahanForm(forms.Form):
     tanggal = forms.DateField(label="Tanggal pengesahan", widget=forms.DateInput(format="%Y-%m-%d", attrs={"type": "date"}))
     referensi = forms.CharField(label="Referensi surat (opsional)", required=False, max_length=200)
+    nomor_dokumen = forms.CharField(label="Nomor dokumen jadwal (opsional)", required=False, max_length=100)
+    tanggal_dokumen = forms.DateField(label="Tanggal dokumen jadwal (opsional)", required=False,
+                                      widget=forms.DateInput(format="%Y-%m-%d", attrs={"type": "date"}))

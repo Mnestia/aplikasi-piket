@@ -62,6 +62,8 @@ class Pengesahan(models.Model):
     pejabat = models.CharField(max_length=160)
     tanggal = models.DateField()
     referensi = models.CharField(max_length=200, blank=True)
+    nomor_dokumen = models.CharField(max_length=100, blank=True)
+    tanggal_dokumen = models.DateField(null=True, blank=True)
     pencatat = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT)
     dicatat = models.DateTimeField(auto_now_add=True)
 

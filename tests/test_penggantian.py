@@ -122,7 +122,59 @@ class PenggantianTests(TestCase):
         PengaturanDokumen.objects.update(judul="Judul baru")
         Personel.objects.filter(pk=self.andi.pk).update(nama="Nama baru")
         self.assertEqual(self.pdf(self.jan, "disahkan").content, pdf)
-        self.assertEqual(CetakanJadwal.objects.count(), 1)
+        self.assertEqual(CetakanJadwal.objects.filter(versi=self.jan, disahkan=True).count(), 1)
+
+    @patch("reportlab.rl_config.pageCompression", 0)
+    def test_cetakan_revisi_dan_metadata_sebelum_unduhan_pertama(self):
+        url = self.satu(self.jan, SABTU)
+        v = self.client.post(url, {"konfirmasi": self.alur(url)}, follow=True).context["v"]
+        draf = self.pdf(v, "draf")
+        self.assertIn(b"BELUM DISAHKAN", draf.content)
+        self.assertIn(b"Revisi menunggu pengesahan", draf.content)
+        self.assertEqual(self.pdf(v, "disahkan").status_code, 404)
+        PengaturanDokumen.objects.update(kop="Kop simulasi awal", nama_pejabat="Pejabat Contoh",
+            pangkat_pejabat="Golongan uji", identitas_pejabat="0009911", keterangan="Lampiran uji")
+        self.client.post(reverse("periksa_jadwal", args=[v.pk]))
+        sahkan = reverse("catat_pengesahan", args=[v.pk])
+        form = {"tanggal": "2027-01-20", "nomor_dokumen": "SIM/007", "tanggal_dokumen": "2027-01-18"}
+        self.client.post(sahkan, form)
+        arsip = bytes(CetakanJadwal.objects.get(versi=v, disahkan=True).pdf)
+        PengaturanDokumen.objects.update(kop="Kop sesudah pengesahan", nama_pejabat="Pejabat Baru")
+        self.client.post(sahkan, form)
+        resmi = self.pdf(v, "disahkan")
+        self.assertEqual(resmi.content, arsip)
+        self.assertIn("v2-disahkan.pdf", resmi["Content-Disposition"])
+        for kalimat in (b"Kop simulasi awal", b"Pejabat Contoh", b"Golongan uji", b"0009911", b"Lampiran uji",
+                        b"SIM/007", b"18 Januari 2027", b"Budi", b"Daftar Petugas Piket Kantor"):
+            self.assertIn(kalimat, arsip)
+        self.assertNotIn(b"Kop sesudah pengesahan", arsip)
+
+    def test_cetakan_lama_dan_hak_baca(self):
+        arsip = CetakanJadwal.objects.get(versi=self.jan, disahkan=True)
+        CetakanJadwal.objects.filter(pk=arsip.pk).update(pdf=b"%PDF-arsip-resmi-lama")
+        CetakanJadwal.objects.create(versi=self.jan, disahkan=False, draf_lama=True, pdf=b"%PDF-draf-lama")
+        with patch("laporan.pdf.render_pdf", side_effect=AssertionError("Arsip harus langsung diunduh")):
+            self.assertEqual(self.pdf(self.jan, "disahkan").content, b"%PDF-arsip-resmi-lama")
+            self.assertEqual(self.pdf(self.jan, "draf-lama").content, b"%PDF-draf-lama")
+        self.assertNotEqual(self.pdf(self.jan, "draf").content, b"%PDF-draf-lama")
+        self.client.force_login(get_user_model().objects.create_user("pembaca-pdf", is_staff=True))
+        self.assertEqual(self.pdf(self.jan, "disahkan").status_code, 200)
+        self.client.logout()
+        for jenis in ("draf", "disahkan", "draf-lama"):
+            self.assertEqual(self.pdf(self.jan, jenis).status_code, 302)
+
+    def test_gagal_mencetak_membatalkan_pengesahan(self):
+        url = self.satu(self.jan, SABTU)
+        v = self.client.post(url, {"konfirmasi": self.alur(url)}, follow=True).context["v"]
+        self.assertFalse(rekam_pemeriksaan(v))
+        with patch("penjadwalan.pengesahan.render_pdf", side_effect=OSError("Gagal membuat cetakan uji")):
+            with self.assertRaises(OSError):
+                catat_pengesahan(v.pk, self.admin, SABTU, "")
+        self.assertFalse(CetakanJadwal.objects.filter(versi=v, disahkan=True).exists())
+        v.refresh_from_db()
+        self.jan.refresh_from_db()
+        self.assertFalse(hasattr(v, "pengesahan"))
+        self.assertEqual((v.status, self.jan.status), ("draf", "resmi"))
 
     def test_tiga_hari_hanya_satu_shift_mulai_sehari_sebelumnya(self):
         a = self.absen(datetime(2027, 1, 31, 6, tzinfo=WIB), datetime(2027, 2, 3, 6, tzinfo=WIB))

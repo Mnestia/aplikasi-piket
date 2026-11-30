@@ -14,7 +14,7 @@ from django.utils import timezone
 from django.utils.timezone import now
 from django.views.decorators.http import require_GET, require_POST
 
-from laporan.models import PEJABAT_PENGESAH
+from laporan.models import CetakanJadwal, PengaturanDokumen
 from personel.ketersediaan import WIB
 from .arsip import baca_versi, buat_versi, versi_bulan_lalu
 from .data import HARI
@@ -130,7 +130,8 @@ def tangani_sibuk(request, exc, bulan):
 
 
 def halaman_detail(request, v, form=None):
-    konteks = {"v": v, "pejabat": PEJABAT_PENGESAH,
+    konteks = {"v": v, "pejabat": PengaturanDokumen.objects.get(pk=1).pejabat_pengesah,
+               "draf_lama": CetakanJadwal.objects.filter(versi=v, draf_lama=True).exists(),
                "form": form if form is not None else PengesahanForm(initial={"tanggal": timezone.localdate()})}
     try:
         data, r = baca_versi(v)

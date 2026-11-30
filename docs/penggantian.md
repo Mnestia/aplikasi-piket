@@ -34,4 +34,6 @@ Admin staf memerlukan izin Django `penjadwalan.add_revisipetugas` untuk membuat 
 
 ## Cetakan dan versi terdahulu
 
-Di detail versi, gunakan **Unduh PDF draf** atau **Unduh PDF disahkan**. Edisi yang disahkan tersedia setelah keputusan pejabat tercatat. Nama berkas memuat bulan, nomor versi, dan edisi. Pada unduhan pertama aplikasi menyimpan berkas PDF tersebut di database lokal. Dari daftar versi, buka kembali versi yang sama untuk memperoleh salinan identik, termasuk setelah revisi lain disahkan. Cadangan database mencakup berkas-berkas ini.
+Di detail versi, gunakan **Unduh PDF Draf** atau **Unduh PDF Resmi**. Nama berkas memuat bulan, nomor versi, dan edisi. PDF resmi baru disimpan di database pada saat pengesahan, termasuk kop, identitas pejabat, dan petugas berlaku pada versi itu. PDF draf disimpan pada unduhan pertama. Dari daftar versi, buka kembali versi yang sama untuk memperoleh salinan identik setelah revisi disahkan. Cadangan database mencakup arsip ini.
+
+PDF resmi yang pernah diunduh pada Tahap 5 tetap tersedia dalam format asal. Untuk pengesahan lama yang belum memiliki PDF tersimpan, aplikasi mencetak data yang tercatat pada versi dan pengesahan itu. Kolom kop serta identitas pejabat yang belum direkam saat itu dibiarkan kosong. Draf Tahap 5 yang sudah diarsipkan memiliki tautan tersendiri di detail versi.
