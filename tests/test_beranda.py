@@ -22,8 +22,9 @@ class AksesOperatorTests(TestCase):
         self.assertNotContains(halaman, "Mode simulasi")
         self.assertContains(halaman, 'autocomplete="username"')
         self.assertContains(halaman, 'autocomplete="current-password"')
-        self.assertContains(halaman, 'href="/static/css/piket.css"')
-        self.assertIsNotNone(finders.find("css/piket.css"))
+        self.assertContains(halaman, 'href="/static/css/masuk.css"')
+        self.assertIsNotNone(finders.find("css/masuk.css"))
+        self.assertNotContains(halaman, 'href="/static/css/piket.css"')
         self.assertRedirects(self.masuk(), reverse("dashboard"))
         for alamat in ("/", reverse("login"), reverse("admin:login")):
             self.assertRedirects(self.client.get(alamat, {"next": "/jadwal/"}), reverse("dashboard"))

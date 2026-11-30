@@ -1,8 +1,18 @@
-{% extends "base.html" %}
-{% block judul %}Masuk | Piket Kantor{% endblock %}
-{% block atribut_badan %} class="halaman-masuk"{% endblock %}
-{% block isi %}
-<section class="panel-masuk" aria-labelledby="judul-masuk">
+{% load static %}
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Masuk | Piket Kantor</title>
+  <link rel="stylesheet" href="{% static 'css/masuk.css' %}">
+</head>
+<body class="halaman-masuk">
+<main class="panel-masuk" aria-labelledby="judul-masuk">
+  <div class="identitas">
+    <span>Piket Kantor</span>
+    {% if mode_simulasi %}<span class="mode-simulasi">Mode simulasi</span>{% endif %}
+  </div>
   <h1 id="judul-masuk">Masuk ke akun admin</h1>
   <form method="post" action="{% url 'login' %}">
     {% csrf_token %}
@@ -16,7 +26,8 @@
       <label for="{{ form.password.id_for_label }}">Kata sandi</label>
       {{ form.password.errors }}{{ form.password }}
     </div>
-    <button class="tombol" type="submit">Masuk</button>
+    <button type="submit">Masuk</button>
   </form>
-</section>
-{% endblock %}
+</main>
+</body>
+</html>

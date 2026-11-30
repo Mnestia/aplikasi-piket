@@ -1,0 +1,70 @@
+.halaman-masuk {
+  box-sizing: border-box;
+  min-height: 100vh;
+  min-height: 100dvh;
+  margin: 0;
+  padding: 16px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  place-items: center;
+  background: #f6f4eb;
+  color: #1d302e;
+  color-scheme: light;
+  font: 1rem/1.5 "Segoe UI", Arial, sans-serif;
+}
+
+.panel-masuk {
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 420px;
+  padding: clamp(24px, 5vw, 32px);
+  border: 1px solid #ced5cb;
+  border-radius: 12px;
+  background: #fff;
+  box-shadow: 0 4px 18px rgb(24 63 56 / 5%);
+}
+.panel-masuk .identitas {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  color: #23594b;
+  font-weight: 650;
+}
+.panel-masuk .mode-simulasi {
+  padding: 2px 8px;
+  border-radius: 4px;
+  background: #f4e5bd;
+  color: #50390a;
+  font-size: .8125rem;
+}
+.panel-masuk h1 {
+  margin: 12px 0 24px;
+  font-size: clamp(1.5rem, 4vw, 1.75rem);
+  line-height: 1.2;
+  letter-spacing: -.025em;
+  font-weight: 650;
+}
+.panel-masuk form, .panel-masuk .bidang {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 20px;
+}
+.panel-masuk .bidang { gap: 8px; }
+.panel-masuk label { font-weight: 600; font-size: .9375rem; }
+.panel-masuk input, .panel-masuk button {
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 46px;
+  padding: 9px 12px;
+  border: 1px solid #758b82;
+  border-radius: 6px;
+  font: inherit;
+}
+.panel-masuk input { background: #fff; color: inherit; }
+.panel-masuk button { background: #23594b; border-color: #23594b; color: #fff; font-weight: 600; cursor: pointer; }
+.panel-masuk button:hover { background: #183f38; }
+.panel-masuk :focus-visible { outline: 3px solid #ad601a; outline-offset: 2px; }
+.panel-masuk .galat-masuk { margin: 0; border-left: 3px solid #963929; background: #fcf0e9; padding: 10px 12px; color: #762b21; }
+.panel-masuk .errorlist { margin: 0; padding-inline-start: 1.25rem; color: #762b21; }

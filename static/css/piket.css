@@ -136,25 +136,3 @@ button { cursor: pointer; }
 .tabel tbody th { background: transparent; min-width: 8rem; }
 button:disabled { cursor: wait; opacity: .65; }
 @media (max-width: 48rem) { .giliran { grid-template-columns: 1fr; } }
-
-.halaman-masuk { min-height: 100vh; min-height: 100svh; display: flex; flex-direction: column; background: #f6f4eb; }
-.halaman-masuk .bilah { background: #183f38; color: #fbfcf9; }
-.halaman-masuk .lewati { z-index: 1; }
-.halaman-masuk main {
-  flex: 1; display: grid; align-content: center; justify-items: center;
-  padding: clamp(1.5rem, 6vh, 4rem) 1rem;
-}
-.panel-masuk {
-  width: min(100%, 27rem); background: #fffefa; padding: clamp(1.5rem, 5vw, 2.5rem);
-  border: 1px solid #ced5cb; border-top: 4px solid #23594b;
-}
-.panel-masuk h1 { max-width: none; margin: 0 0 1.75rem; font-size: clamp(1.85rem, 5vw, 2.4rem); }
-.panel-masuk label { display: block; margin-bottom: .35rem; font-weight: 600; }
-.panel-masuk input {
-  width: 100%; min-height: 2.9rem; padding: .5rem .75rem; background: white;
-  color: inherit; border: 1px solid #758b82; border-radius: .25rem;
-}
-.panel-masuk .tombol { width: 100%; margin-top: .5rem; background: #23594b; color: white; border-color: #23594b; }
-.panel-masuk .tombol:hover { background: #183f38; }
-.panel-masuk .tombol:focus-visible { outline-color: #ad601a; }
-.galat-masuk { border-left: 3px solid #963929; background: #fcf0e9; padding: .6rem .8rem; color: #762b21; }
