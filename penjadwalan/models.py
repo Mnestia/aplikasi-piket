@@ -83,6 +83,7 @@ class Shift(models.Model):
     berlaku_pa = models.ForeignKey("personel.Personel", related_name="+", on_delete=models.PROTECT)
     berlaku_anggota = models.ForeignKey("personel.Personel", related_name="+", on_delete=models.PROTECT)
     alasan = models.CharField(max_length=200, blank=True)
+    snapshot_berlaku = models.JSONField(null=True)
 
     class Meta:
         ordering = ["tanggal"]
@@ -93,3 +94,12 @@ class KewajibanKamis(models.Model):
     # Dua kursi selalu berasal dari penugasan DASAR pada Sabtu versi ini.
     sabtu = models.OneToOneField(Shift, on_delete=models.CASCADE)
     kamis = models.DateField()
+
+
+class RevisiPetugas(models.Model):
+    versi = models.OneToOneField(VersiJadwal, on_delete=models.PROTECT, related_name="revisi")
+    asal = models.ForeignKey(VersiJadwal, on_delete=models.PROTECT, related_name="revisi_lanjutan")
+    alasan = models.CharField(max_length=200)
+    pencatat = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT)
+    nama_pencatat = models.CharField(max_length=150)
+    absen = models.ForeignKey("personel.Ketidakhadiran", null=True, on_delete=models.SET_NULL)

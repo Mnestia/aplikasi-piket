@@ -189,6 +189,8 @@ Untuk mengulangi pengujian dengan data sementara, jalankan perintah berikut. Tes
 
 ## Struktur proyek
 
+Panduan [Ganti Petugas dan PDF per versi](docs/penggantian.md) menjelaskan cara meninjau satu shift atau seluruh rentang ketidakhadiran, mengesahkan revisi, dan membuka cetakan lama.
+
 | Lokasi | Kegunaan |
 | --- | --- |
 | `config/`, `manage.py` | Konfigurasi Django, alamat halaman, dan perintah pengelolaan |

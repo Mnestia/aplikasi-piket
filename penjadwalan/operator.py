@@ -21,6 +21,7 @@ from .data import HARI
 from .forms import BulanForm, DrafForm, PengesahanForm
 from .models import HariLibur, PengaturanPiket, VersiJadwal
 from .pengesahan import catat_pengesahan, masalah_operasional, rekam_pemeriksaan
+from .penggantian import sumber_revisi
 from .ringkasan import beban_personel
 from .solver import TidakAdaSolusi, WaktuHabis
 
@@ -42,7 +43,8 @@ def dashboard(request):
                 "draf": versi.filter(status="draf").order_by("-versi").first()}
         if resmi:
             shift = resmi.shift.get(tanggal=d)
-            item.update(pa=resmi.personel[str(shift.berlaku_pa_id)], anggota=resmi.personel[str(shift.berlaku_anggota_id)])
+            orang = shift.snapshot_berlaku or resmi.personel
+            item.update(pa=orang[str(shift.berlaku_pa_id)], anggota=orang[str(shift.berlaku_anggota_id)])
             if resmi.pk not in peringatan:
                 peringatan[resmi.pk] = masalah_operasional(resmi)
         giliran.append(item)
@@ -137,6 +139,11 @@ def halaman_detail(request, v, form=None):
     else:
         libur = dict(HariLibur.objects.filter(tanggal__in=r.berlaku).values_list("tanggal", "nama"))
         baris = []
+        shift_id = dict(v.shift.values_list("tanggal", "pk"))
+        konteks["sumber_revisi"] = sumber_revisi(v.periode)
+        perubahan = []
+        if hasattr(v, "revisi"):
+            asal, lama = baca_versi(v.revisi.asal)
         for d, aktual in sorted(r.berlaku.items()):
             mulai = datetime.combine(d, v.jam, WIB)
             tanda = []
@@ -147,11 +154,15 @@ def halaman_detail(request, v, form=None):
             if d in data.histori.lintas:
                 tanda.append(f"Kamis bawaan dari {d - 5 * HARI:%d/%m}")
             dasar = r.dasar[d]
+            if hasattr(v, "revisi") and lama.berlaku[d] != aktual:
+                perubahan.append({"tanggal": d, "sebelum": [lama.orang_berlaku(asal, d)[i] for i in lama.berlaku[d]],
+                                  "sesudah": [r.orang_berlaku(data, d)[i] for i in aktual]})
             baris.append({"tanggal": d, "mulai": mulai, "selesai": mulai + HARI, "tanda": tanda,
-                          "pa": data.orang[aktual[0]], "anggota": data.orang[aktual[1]], "beda": dasar != aktual,
+                          "pk": shift_id[d], "pa_id": aktual[0], "anggota_id": aktual[1],
+                          "pa": r.orang_berlaku(data, d)[aktual[0]], "anggota": r.orang_berlaku(data, d)[aktual[1]], "beda": dasar != aktual,
                           "dasar_pa": data.orang[dasar[0]], "dasar_anggota": data.orang[dasar[1]],
                           "alasan": r.alasan.get(d, "")})
-        konteks.update(baris=baris, beban=beban_personel(data, r),
+        konteks.update(baris=baris, perubahan=perubahan, beban=beban_personel(data, r),
                        pasangan=[(data.orang[a], data.orang[b]) for a, b in sorted(r.pasangan)])
     if v.status == "resmi":
         konteks["peringatan"] = masalah_operasional(v)

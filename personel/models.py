@@ -73,3 +73,6 @@ class Ketidakhadiran(models.Model):
                 name="periode_berurutan", violation_error_message="Waktu selesai harus sesudah waktu mulai.",
             ),
         ]
+
+    def beririsan(self, mulai, selesai):
+        return self.mulai < selesai and (self.selesai is None or self.selesai > mulai)

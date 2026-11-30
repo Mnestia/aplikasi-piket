@@ -22,6 +22,8 @@ def tersedia_untuk_shift(personel, mulai, selesai):
         if mulai.date() >= personel.pindah_mulai or selesai > batas_pindah:
             return False
 
+    if hasattr(personel, "periode_absen"):
+        return not any(a.beririsan(mulai, selesai) for a in personel.periode_absen)
     return not personel.ketidakhadiran.filter(mulai__lt=selesai).filter(
         Q(selesai__isnull=True) | Q(selesai__gt=mulai)
     ).exists()

@@ -21,6 +21,13 @@ def masalah_operasional(versi):
     masalah = pelanggaran(data, rencana, arsip=True)
     if masalah:
         return masalah
+    if versi.status == "draf" and hasattr(versi, "revisi"):
+        aktif = VersiJadwal.objects.filter(periode=versi.periode, status="resmi").first()
+        asal = versi
+        while aktif and asal != aktif and hasattr(asal, "revisi"):
+            asal = asal.revisi.asal
+        if aktif and asal != aktif:
+            masalah.append("Versi resmi bulan ini telah berganti. Tinjau penggantian dari versi resmi aktif.")
     lalu = versi_bulan_lalu(versi.periode)
     resmi = lalu.filter(status="resmi").first()
     if resmi and resmi.pk != versi.sebelumnya_id:

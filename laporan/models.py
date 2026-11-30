@@ -15,3 +15,12 @@ class PengaturanDokumen(models.Model):
 
     def __str__(self):
         return self.judul
+
+
+class CetakanJadwal(models.Model):
+    versi = models.ForeignKey("penjadwalan.VersiJadwal", on_delete=models.PROTECT)
+    disahkan = models.BooleanField()
+    pdf = models.BinaryField()
+
+    class Meta:
+        constraints = [models.UniqueConstraint(fields=["versi", "disahkan"], name="unik_cetakan_per_versi")]

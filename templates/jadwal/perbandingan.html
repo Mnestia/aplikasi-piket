@@ -1,0 +1,8 @@
+<div class="tabel"><table>
+  <thead><tr><th>Shift</th><th>Sebelum penggantian</th><th>Sesudah penggantian</th></tr></thead>
+  <tbody>{% for b in baris %}<tr>
+    <th scope="row">{% firstof b.tanggal b.shift.tanggal %}</th>
+    <td>PA Jaga · {% include "jadwal/orang.html" with orang=b.sebelum.0 %}Anggota · {% include "jadwal/orang.html" with orang=b.sebelum.1 %}</td>
+    <td>PA Jaga · {% include "jadwal/orang.html" with orang=b.sesudah.0 %}Anggota · {% include "jadwal/orang.html" with orang=b.sesudah.1 %}</td>
+  </tr>{% endfor %}</tbody>
+</table></div>

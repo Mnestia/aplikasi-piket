@@ -27,12 +27,12 @@ def tampilkan(versi, tulis, rincian=False):
         p = data.orang[i]
         return f"{p['nama_personel']} ({p['nip_nrp']})"
 
-    def petugas(i):
-        p = data.orang[i]
-        return f"{nama(i)}, {p['nama']} {p['kelompok']} tingkat {p['tingkat']}"
+    def petugas(i, orang):
+        p = orang[i]
+        return f"{p['nama_personel']} ({p['nip_nrp']}), {p['nama']} {p['kelompok']} tingkat {p['tingkat']}"
 
-    def peran(p):
-        return f"PA Jaga {petugas(p[0])} | Anggota {petugas(p[1])}"
+    def peran(p, orang=data.orang):
+        return f"PA Jaga {petugas(p[0], orang)} | Anggota {petugas(p[1], orang)}"
 
     tulis(f"{data.bulan:%Y-%m} | {versi.get_status_display()} v{versi.versi} | Jadwal sah ditemukan | "
           f"{len(r.dasar)} hari, {2 * len(r.berlaku)} penugasan berlaku, {len(r.pasangan)} pasangan bulanan.")
@@ -57,7 +57,7 @@ def tampilkan(versi, tulis, rincian=False):
     tulis(f"Perbedaan dasar dan berlaku: {len(beda)} shift.")
     for d in sorted(r.dasar if rincian else beda):
         tulis(f"{d}: dasar {peran(r.dasar[d])}")
-        tulis(f"  Berlaku {peran(r.berlaku[d])}")
+        tulis(f"  Berlaku {peran(r.berlaku[d], r.orang_berlaku(data, d))}")
         if d in r.alasan:
             tulis(f"  Alasan: {r.alasan[d]}")
     for d in sorted(data.histori.lintas):

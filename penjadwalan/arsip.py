@@ -18,19 +18,21 @@ def baca_versi(versi):
     data = Masukan(versi.periode, versi.jam, orang, {
         date.fromisoformat(d): set(ids) for d, ids in versi.tersedia.items()
     }, histori)
-    dasar, berlaku, alasan = {}, {}, {}
-    for d, pa, ag, pa_aktif, ag_aktif, catatan in versi.shift.values_list(
-        "tanggal", "dasar_pa_id", "dasar_anggota_id", "berlaku_pa_id", "berlaku_anggota_id", "alasan"
+    dasar, berlaku, alasan, snapshot = {}, {}, {}, {}
+    for d, pa, ag, pa_aktif, ag_aktif, catatan, salinan in versi.shift.values_list(
+        "tanggal", "dasar_pa_id", "dasar_anggota_id", "berlaku_pa_id", "berlaku_anggota_id", "alasan", "snapshot_berlaku"
     ):
         dasar[d], berlaku[d] = (pa, ag), (pa_aktif, ag_aktif)
         if catatan:
             alasan[d] = catatan
+        if salinan is not None:
+            snapshot[d] = {int(i): p for i, p in salinan.items()}
     wajib = {}
     for sabtu, kamis in KewajibanKamis.objects.filter(sabtu__versi=versi).values_list("sabtu__tanggal", "kamis"):
         if sabtu.weekday() != 5 or kamis != sabtu + 5 * HARI:
             raise ValueError(f"Kewajiban {kamis} memiliki tanggal asal yang salah: {sabtu}.")
         wajib[kamis] = dasar[sabtu]
-    return data, Rencana(set(versi.pasangan.values_list("pa_id", "anggota_id")), dasar, berlaku, wajib, versi.optimal, alasan)
+    return data, Rencana(set(versi.pasangan.values_list("pa_id", "anggota_id")), dasar, berlaku, wajib, versi.optimal, alasan, snapshot)
 
 
 def histori_dari(versi):
@@ -88,9 +90,18 @@ def buat_versi(bulan, detik, *, tanpa=False, ringkasan=None, versi_baru=False, h
     data = Masukan.saat_ini(bulan, histori)
     rencana = susun(data, detik)
     pastikan_sah(data, rencana)
+    for d, pasangan in rencana.berlaku.items():
+        if rencana.dasar[d] != pasangan:
+            rencana.alasan[d] = "Petugas dasar berhalangan pada shift Kamis wajib."
+    return simpan_versi(data, rencana, lama.versi + 1 if lama else 1, induk, sumber, aksi=aksi)
+
+
+@transaction.atomic
+def simpan_versi(data, rencana, nomor, induk, sumber, *, aksi=None, revisi=False):
+    bulan_lalu = (data.bulan - HARI).replace(day=1)
     versi = VersiJadwal.objects.create(
-        periode=bulan, versi=lama.versi + 1 if lama else 1, sebelumnya=induk, sumber_histori=sumber,
-        histori=histori.ringkasan(bulan_lalu, {i: i for i in data.orang}) if histori.dasar else {},
+        periode=data.bulan, versi=nomor, sebelumnya=induk, sumber_histori=sumber,
+        histori=data.histori.ringkasan(bulan_lalu, {i: i for i in data.orang}) if data.histori.dasar else {},
         jam=data.jam, personel=data.orang, tersedia={d.isoformat(): sorted(ids) for d, ids in data.tersedia.items()},
         optimal=rencana.optimal, aksi_pembuatan=aksi,
     )
@@ -103,7 +114,7 @@ def buat_versi(bulan, detik, *, tanpa=False, ringkasan=None, versi_baru=False, h
         shift.append(Shift(
             versi=versi, tanggal=d, dasar_pa_id=pa, dasar_anggota_id=ag,
             berlaku_pa_id=pa_aktif, berlaku_anggota_id=ag_aktif,
-            alasan="Petugas dasar berhalangan pada shift Kamis wajib." if (pa, ag) != (pa_aktif, ag_aktif) else "",
+            alasan=rencana.alasan.get(d, ""), snapshot_berlaku=rencana.snapshot_berlaku.get(d),
         ))
     Shift.objects.bulk_create(shift)
     KewajibanKamis.objects.bulk_create([
@@ -111,5 +122,5 @@ def buat_versi(bulan, detik, *, tanpa=False, ringkasan=None, versi_baru=False, h
     ])
     # Baca ulang isi tabel di transaksi yang sama agar kegagalan pemetaan juga membatalkan draf.
     pasti = VersiJadwal.objects.get(pk=versi.pk)
-    pastikan_sah(*baca_versi(pasti))
+    pastikan_sah(*baca_versi(pasti), arsip=revisi)
     return pasti

@@ -1,0 +1,34 @@
+{% extends "base.html" %}
+{% block judul %}Ganti Petugas | Piket Kantor{% endblock %}
+{% block isi %}<div class="lebar ruang">
+  {% if absen %}<a href="{% url 'ketidakhadiran' %}">Kembali ke Ketidakhadiran</a>
+  {% elif asal %}<a href="{% url 'detail_jadwal' asal.pk %}">Kembali ke jadwal v{{ asal.versi }}</a>{% endif %}
+  <div class="kepala"><h1>Ganti Petugas</h1></div>
+  {% if absen %}<p><strong>{{ absen.personel }}</strong> · {{ absen.get_jenis_display }}<br>
+    {{ absen.mulai|date:"j F Y H.i" }} WIB sampai {% if absen.selesai %}{{ absen.selesai|date:"j F Y H.i" }} WIB{% else %}waktu kembali dicatat{% endif %}.</p>{% endif %}
+  {% if galat %}<div class="temuan" role="alert">{{ galat }}</div>{% endif %}
+  {% if konfirmasi %}
+    <h2>Tinjau {{ baris|length }} shift</h2>
+    {% include "jadwal/perbandingan.html" %}
+    <p><strong>Alasan</strong> · {{ alasan }}</p>
+    <p>Semua perubahan ini akan disimpan sebagai draf. Jadwal resmi berlaku sampai pengesahan revisi dicatat.</p>
+    <form method="post">{% csrf_token %}<input type="hidden" name="konfirmasi" value="{{ konfirmasi }}">
+      <button class="tombol">Simpan draf revisi</button> <a href="{{ request.path }}">Ubah pilihan</a></form>
+  {% elif baris %}
+    <h2>{{ baris|length }} shift terdampak</h2>
+    <p>Kandidat diurutkan dari beban aktual paling ringan pada bulan shift. Peran mengikuti tingkat pangkat pasangan setelah penggantian.</p>
+    <form method="post">{% csrf_token %}
+    {% for b in baris %}<section class="bagian">
+      <h2>{{ b.mulai|date:"l, j F Y" }} · v{{ b.shift.versi.versi }}</h2>
+      <p>{{ b.mulai|date:"j M H.i" }} sampai {{ b.selesai|date:"j M H.i" }} WIB · {{ b.shift.versi.get_status_display }}</p>
+      <p>PA Jaga · <strong>{{ b.sebelum.0.nama_personel }}</strong><br>Anggota · <strong>{{ b.sebelum.1.nama_personel }}</strong></p>
+      {% for k in b.kursi %}{% if k.pilihan %}
+      <div class="bidang formulir"><label for="{{ k.kunci }}">Pengganti untuk {{ k.nama }}</label>
+        <select id="{{ k.kunci }}" name="{{ k.kunci }}" required><option value="">Pilih pengganti</option>
+        {% for id, p, beban in k.pilihan %}<option value="{{ id }}">{{ p.nama_personel }} ({{ p.nip_nrp }}) · {{ p.nama }}, tingkat {{ p.tingkat }} · {{ beban }} shift</option>{% endfor %}</select></div>
+      {% else %}<p class="temuan">Tidak ada kandidat valid untuk menggantikan {{ k.nama }} sepanjang shift ini.</p>{% endif %}{% endfor %}
+    </section>{% endfor %}
+    {% if bisa %}<div class="bidang formulir"><label for="alasan">Alasan penggantian</label><input id="alasan" name="alasan" maxlength="200" required value="{{ alasan }}"></div>
+    <button class="tombol">Periksa dan tinjau perubahan</button>{% endif %}</form>
+  {% elif not galat %}<p>Tidak ada penugasan berlaku yang terdampak pada versi sumber.</p>{% endif %}
+</div>{% endblock %}

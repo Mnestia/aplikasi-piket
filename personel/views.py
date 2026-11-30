@@ -6,7 +6,7 @@ from django.db.models import Case, CharField, Exists, OuterRef, Q, Value, When
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
 
-from penjadwalan.models import PengaturanPiket
+from penjadwalan.models import PengaturanPiket, Shift
 from .forms import PersonelForm, TanggalShiftForm
 from .ketersediaan import WIB, tersedia_untuk_shift
 from .models import Ketidakhadiran, Pangkat, Personel
@@ -44,7 +44,21 @@ def daftar_pangkat(request):
 
 @staff_member_required
 def daftar_ketidakhadiran(request):
-    baris = Ketidakhadiran.objects.select_related("personel")
+    baris = list(Ketidakhadiran.objects.select_related("personel"))
+    per_orang = {}
+    for a in baris:
+        a.bentrok = []
+        per_orang.setdefault(a.personel_id, []).append(a)
+    resmi = Shift.objects.filter(versi__status="resmi").filter(
+        Q(berlaku_pa_id__in=per_orang) | Q(berlaku_anggota_id__in=per_orang)
+    ).values_list("tanggal", "versi__jam", "versi_id", "berlaku_pa_id", "berlaku_anggota_id")
+    for tanggal, jam, versi, pa, anggota in resmi:
+        mulai = datetime.combine(tanggal, jam, WIB)
+        selesai = mulai + timedelta(days=1)
+        for i in (pa, anggota):
+            for a in per_orang.get(i, ()):
+                if a.beririsan(mulai, selesai):
+                    a.bentrok.append((tanggal, versi))
     return render(request, "personel/ketidakhadiran.html", {"baris": baris})
 
 

@@ -10,14 +10,14 @@ def pelanggaran(data, rencana, *, arsip=False):
     if set(data.tersedia) != hari:
         return ["Arsip ketersediaan tidak mencakup seluruh tanggal."]
 
-    def formasi(p):
-        return (len(p) == 2 and all(i in data.orang for i in p)
-                and data.orang[p[0]]["tingkat"] > data.orang[p[1]]["tingkat"])
+    def formasi(p, orang):
+        return (len(p) == 2 and all(i in orang for i in p)
+                and orang[p[0]]["tingkat"] > orang[p[1]]["tingkat"])
 
     bulanan = set()
     terikat = set()
     for p in rencana.pasangan:
-        if not formasi(p) or terikat.intersection(p):
+        if not formasi(p, data.orang) or terikat.intersection(p):
             salah.append(f"Pasangan tetap atau urutan PA/Anggota tidak sah: {p}.")
         bulanan.add(identitas(p))
         terikat.update(p)
@@ -31,7 +31,7 @@ def pelanggaran(data, rencana, *, arsip=False):
     wajib = {}
     for d in sorted(hari):
         dasar, berlaku = rencana.dasar[d], rencana.berlaku[d]
-        if not formasi(dasar) or not formasi(berlaku):
+        if not formasi(dasar, data.orang) or not formasi(berlaku, rencana.orang_berlaku(data, d)):
             salah.append(f"{d}: dua petugas berbeda tingkat dan urutan PA/Anggota wajib dipenuhi.")
         if not set(berlaku) <= data.tersedia[d]:
             salah.append(f"{d}: petugas berlaku berhalangan selama shift.")

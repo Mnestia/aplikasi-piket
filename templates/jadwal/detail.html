@@ -10,6 +10,8 @@
   <nav class="menu" aria-label="Isi versi"><a href="#pemeriksaan">Pemeriksaan dan pengesahan</a><a href="#shift">Shift harian</a><a href="#rekap">Rekap personel</a></nav>
   <section class="bagian" id="pemeriksaan">
     <h2>Pemeriksaan dan pengesahan</h2>
+    <p><a href="{% url 'pdf_jadwal' v.pk 'draf' %}">Unduh PDF draf v{{ v.versi }}</a>
+    {% if v.pengesahan %} · <a href="{% url 'pdf_jadwal' v.pk 'disahkan' %}">Unduh PDF disahkan v{{ v.versi }}</a>{% endif %}</p>
     {% if galat_arsip %}<p class="temuan">{{ galat_arsip }}</p>{% endif %}
     {% if v.diperiksa %}<p>Pemeriksaan terakhir {{ v.diperiksa|date:"j F Y, H.i.s" }} WIB · {% if v.masalah %}{{ v.masalah|length }} temuan{% else %}Lulus{% endif %}</p>
     {% else %}<p>Versi ini belum diperiksa untuk pengesahan.</p>{% endif %}
@@ -29,8 +31,17 @@
       Dicatat oleh {{ v.pengesahan.pencatat.username }} pada {{ v.pengesahan.dicatat|date:"j F Y, H.i.s" }} WIB.</p>
     {% endif %}
   </section>
+  {% if v.revisi %}<section class="bagian">
+    <h2>Riwayat penggantian</h2>
+    <p>Revisi dari <a href="{% url 'detail_jadwal' v.revisi.asal_id %}">v{{ v.revisi.asal.versi }}</a> ·
+    {{ v.dibuat|date:"j F Y, H.i.s" }} WIB · Dicatat oleh {{ v.revisi.nama_pencatat }}.</p>
+    <p><strong>Alasan</strong> · {{ v.revisi.alasan }}<br><strong>Pengesahan revisi</strong> ·
+    {% if v.status == 'draf' %}Menunggu pengesahan{% else %}{{ v.get_status_display }}{% endif %}</p>
+    {% include "jadwal/perbandingan.html" with baris=perubahan %}
+  </section>{% endif %}
   <section class="bagian" id="shift">
     <h2>Shift harian · jadwal berlaku</h2>
+    {% if sumber_revisi and sumber_revisi != v %}<p>Untuk penggantian berikutnya, buka <a href="{% url 'detail_jadwal' sumber_revisi.pk %}">versi sumber v{{ sumber_revisi.versi }}</a>.</p>{% endif %}
     <div class="tabel"><table><thead><tr><th>Hari, tanggal</th><th>Rentang shift (WIB)</th><th>PA Jaga</th><th>Anggota</th><th>Keterangan</th></tr></thead>
     <tbody>{% for s in baris %}<tr><th scope="row">{{ s.tanggal|date:"l, j F" }}</th>
       <td>{{ s.mulai|date:"j M H.i" }}<br>sampai {{ s.selesai|date:"j M H.i" }}</td>
@@ -39,7 +50,11 @@
       {% if s.beda %}<details><summary>Pengganti</summary>
         <p><strong>Pasangan dasar</strong><br>PA Jaga · {% include "jadwal/orang.html" with orang=s.dasar_pa %}Anggota · {% include "jadwal/orang.html" with orang=s.dasar_anggota %}</p>
         <p><strong>Pasangan berlaku</strong><br>PA Jaga · {% include "jadwal/orang.html" with orang=s.pa %}Anggota · {% include "jadwal/orang.html" with orang=s.anggota %}</p>
-        <p>{{ s.alasan }}</p></details>{% elif not s.tanda %}—{% endif %}</td></tr>{% endfor %}</tbody></table></div>
+        <p>{{ s.alasan }}</p></details>{% endif %}
+      {% if sumber_revisi == v and perms.penjadwalan.add_revisipetugas %}<details><summary>Ganti Petugas</summary>
+        <a href="{% url 'ganti_shift' s.pk s.pa_id %}">Ganti {{ s.pa.nama_personel }}</a><br>
+        <a href="{% url 'ganti_shift' s.pk s.anggota_id %}">Ganti {{ s.anggota.nama_personel }}</a>
+      </details>{% endif %}</td></tr>{% endfor %}</tbody></table></div>
   </section>
   <section class="bagian" id="rekap">
     <h2>Rekap personel</h2><div class="tabel"><table><thead><tr><th>Personel</th><th>Tugas dasar</th><th>Tugas berlaku</th><th>Sabtu dasar</th><th>Sabtu aktual</th><th>Keterangan</th></tr></thead>

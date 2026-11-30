@@ -2,6 +2,8 @@ from calendar import monthrange
 from dataclasses import dataclass, field
 from datetime import date, datetime, time, timedelta
 
+from django.db.models import Prefetch
+
 from personel.ketersediaan import WIB, tersedia_untuk_shift
 from personel.models import Personel
 from .models import PengaturanPiket
@@ -98,7 +100,8 @@ class Masukan:
     @classmethod
     def saat_ini(cls, bulan, histori):
         jam = PengaturanPiket.objects.get(pk=1).jam_serah_terima
-        daftar = list(Personel.objects.select_related("pangkat").order_by("pk"))
+        daftar = Personel.objects.select_related("pangkat").prefetch_related(
+            Prefetch("ketidakhadiran", to_attr="periode_absen")).order_by("pk")
         orang = {p.pk: {"nama_personel": p.nama, "nip_nrp": p.nip_nrp, **p.pangkat.snapshot()} for p in daftar}
         tersedia = {}
         for d in kalender(bulan):
@@ -115,3 +118,7 @@ class Rencana:
     kewajiban: dict
     optimal: bool = False
     alasan: dict = field(default_factory=dict)
+    snapshot_berlaku: dict = field(default_factory=dict)
+
+    def orang_berlaku(self, data, tanggal):
+        return self.snapshot_berlaku.get(tanggal, data.orang)
