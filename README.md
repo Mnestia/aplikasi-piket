@@ -46,7 +46,13 @@ Buka [halaman awal di localhost](http://127.0.0.1:8000/). Server memakai waktu A
 
 ## Akun admin dan halaman operator
 
-**Masuk di komputer admin.** Buka [halaman login](http://127.0.0.1:8000/admin/login/?next=/personel/), masukkan nama pengguna `Admin` (huruf A besar) dan kata sandi lokal yang telah ditetapkan. Setelah masuk, daftar personel akan terbuka. Akun ini tersimpan di database SQLite komputer admin.
+**Masuk di komputer admin**
+
+1. Buka [halaman login](http://127.0.0.1:8000/admin/login/?next=/personel/).
+2. Isi nama pengguna `Admin` (huruf A besar) dan kata sandi lokal akun tersebut.
+3. Klik **Masuk** untuk membuka daftar personel.
+
+Akun tersimpan di database SQLite pada komputer admin.
 
 Untuk memperbarui instalasi Tahap 1, hentikan server sebelumnya, jalankan migration, lalu nyalakan kembali server. Jalankan `createsuperuser` sekali jika belum memiliki akun admin. Isi nama pengguna dan kata sandi sendiri pada prompt PowerShell.
 
