@@ -1,0 +1,52 @@
+/* Segoe UI klasik di Windows dapat memetakan 500 dan 600 ke Semibold. */
+@font-face {
+  font-family: "Segoe UI Pratinjau";
+  src: local("Segoe UI Variable Text"), local("Segoe UI");
+  font-weight: 100 900;
+}
+
+.pratinjau-header {
+  background: #f6f4eb;
+  border-bottom: 1px solid #d6dfda;
+}
+.pilihan-header {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: .25rem 1rem;
+  padding-block: .4rem;
+  font-size: .875rem;
+}
+.pilihan-header > span { font-weight: 600; }
+.pilihan-header label {
+  display: inline-flex;
+  align-items: center;
+  gap: .4rem;
+  padding-block: .3rem;
+  cursor: pointer;
+}
+.pilihan-header input { margin: 0; accent-color: #23594b; }
+
+.bilah.bobot-ringan .menu-utama > a,
+.bilah.bobot-ringan .tombol-personel {
+  inline-size: var(--lebar-acuan);
+  white-space: nowrap;
+  font-weight: 500;
+}
+.bilah.bobot-ringan .menu-utama > a[aria-current],
+.bilah.bobot-ringan .bagian-aktif > .tombol-personel { font-weight: 700; }
+.bilah.bobot-ringan .menu-utama > a:not([aria-current]),
+.bilah.bobot-ringan .kelompok-personel:not(.bagian-aktif) > .tombol-personel {
+  font-family: "Segoe UI Pratinjau", "Segoe UI", Arial, sans-serif;
+  font-variation-settings: "wght" 500;
+}
+.bilah.bobot-ringan .tombol-personel {
+  display: inline-grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  text-align: start;
+}
+.bilah.bobot-ringan .tombol-personel > span {
+  font-family: "Segoe UI", Arial, sans-serif;
+  font-variation-settings: normal;
+  font-weight: 600;
+}

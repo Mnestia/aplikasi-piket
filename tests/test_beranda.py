@@ -51,6 +51,23 @@ class AksesOperatorTests(TestCase):
                 if menu in ("personel", "pangkat"):
                     self.assertContains(halaman, 'class="kelompok-personel bagian-aktif"')
 
+    def test_pratinjau_header_hanya_untuk_operator_simulasi(self):
+        self.client.force_login(self.staf)
+        for simulasi in (False, True):
+            with self.settings(MODE_SIMULASI=simulasi):
+                for rute in ("dashboard", "jadwal_bulanan", "personel"):
+                    with self.subTest(simulasi=simulasi, rute=rute):
+                        halaman = self.client.get(reverse(rute))
+                        periksa = self.assertContains if simulasi else self.assertNotContains
+                        for isi in ("Tampilan header", "A · Saat ini", "B · Lebih ringan",
+                                    "/static/css/pratinjau-header.css?v=", "/static/js/pratinjau-header.js?v="):
+                            periksa(halaman, isi)
+                        if simulasi:
+                            self.assertContains(halaman, 'name="tampilan-header" value="a" checked')
+        self.client.logout()
+        with self.settings(MODE_SIMULASI=True):
+            self.assertNotContains(self.client.get(reverse("dashboard"), follow=True), "Tampilan header")
+
     def test_dashboard_memperbarui_url_aset_yang_isinya_berubah(self):
         self.client.force_login(self.staf)
 

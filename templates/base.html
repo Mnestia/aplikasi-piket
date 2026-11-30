@@ -7,6 +7,10 @@
   <title>{% block judul %}Sistem Penjadwalan Piket Kantor{% endblock %}</title>
   <link rel="stylesheet" href="{% aset 'css/piket.css' %}">
   <script src="{% aset 'js/navigasi.js' %}" defer></script>
+  {% if mode_simulasi and user.is_active and user.is_staff %}
+    <link rel="stylesheet" href="{% aset 'css/pratinjau-header.css' %}">
+    <script src="{% aset 'js/pratinjau-header.js' %}" defer></script>
+  {% endif %}
   {% block skrip %}{% endblock %}
 </head>
 <body{% block atribut_badan %}{% endblock %}>
@@ -50,6 +54,15 @@
       {% endif %}
     </div>
   </header>
+  {% if mode_simulasi and user.is_active and user.is_staff %}
+  <div class="pratinjau-header" hidden>
+    <div class="lebar pilihan-header" role="radiogroup" aria-labelledby="judul-pilihan-header">
+      <span id="judul-pilihan-header">Tampilan header</span>
+      <label><input type="radio" name="tampilan-header" value="a" checked> A · Saat ini</label>
+      <label><input type="radio" name="tampilan-header" value="b"> B · Lebih ringan</label>
+    </div>
+  </div>
+  {% endif %}
   <main id="utama">
     {% if messages %}
       <div class="lebar" role="status">{% for pesan in messages %}<p class="pesan">{{ pesan }}</p>{% endfor %}</div>
