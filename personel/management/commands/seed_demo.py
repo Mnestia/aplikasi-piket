@@ -10,40 +10,63 @@ from personel.models import Ketidakhadiran, Pangkat, Personel
 # Nomor tetap ini membentuk NIP/NRP 000SIM001–000SIM036.
 NAMA_DEMO = {
     1: "Arga Pradana",
-    2: "Nadia Larasati",
+    2: "Aditya Nugraha",
     3: "Dimas Wicaksana",
-    4: "Sekar Ayuningtyas",
+    4: "Rangga Kurniawan",
     5: "Fajar Mahendra",
-    6: "Ratih Kurniasari",
+    6: "Farhan Ramadhan",
     7: "Bagas Samudra",
-    8: "Intan Puspitasari",
+    8: "Wisnu Hermawan",
     9: "Rizki Adinata",
-    10: "Ayu Kirana",
+    10: "Joko Wiyono",
     11: "Bayu Pamungkas",
-    12: "Melati Kusumadewi",
+    12: "Agung Setiawan",
     13: "Raka Wibisana",
-    14: "Nisa Rahmadani",
+    14: "Fikri Maulana",
     15: "Yudha Prasetya",
-    16: "Laras Pertiwi",
+    16: "Arya Pramudya",
     17: "Galih Saputra",
-    18: "Anindya Paramesti",
+    18: "Wahyu Setyawan",
     19: "Bima Aryasatya",
-    20: "Dian Maharani",
+    20: "Bambang Permadi",
     21: "Gilang Wiratama",
-    22: "Soraya Kinasih",
+    22: "Irfan Firmansyah",
     23: "Ilham Pambudi",
-    24: "Wulan Purnamasari",
+    24: "Kevin Alamsyah",
     25: "Tegar Adiwijaya",
-    26: "Rani Cahyaningrum",
+    26: "Satrio Wibowo",
     27: "Arief Daniswara",
-    28: "Vina Handayani",
+    28: "Dedi Hartanto",
     29: "Surya Kartanegara",
-    30: "Aulia Pramesti",
+    30: "Yusuf Haikal",
     31: "Damar Kuswanto",
-    32: "Fitri Wulandari",
+    32: "Agus Pranoto",
     33: "Reza Alfarizi",
-    34: "Citra Anggraini",
+    34: "Arman Wijaya",
     35: "Hendra Baskara",
+    36: "Aditama Laksono",
+}
+
+
+# Nama bawaan pada rilis sebelumnya, hanya untuk identitas yang berganti nama.
+NAMA_DEMO_SEBELUMNYA = {
+    2: "Nadia Larasati",
+    4: "Sekar Ayuningtyas",
+    6: "Ratih Kurniasari",
+    8: "Intan Puspitasari",
+    10: "Ayu Kirana",
+    12: "Melati Kusumadewi",
+    14: "Nisa Rahmadani",
+    16: "Laras Pertiwi",
+    18: "Anindya Paramesti",
+    20: "Dian Maharani",
+    22: "Soraya Kinasih",
+    24: "Wulan Purnamasari",
+    26: "Rani Cahyaningrum",
+    28: "Vina Handayani",
+    30: "Aulia Pramesti",
+    32: "Fitri Wulandari",
+    34: "Citra Anggraini",
     36: "Maya Kartikasari",
 }
 
@@ -81,9 +104,11 @@ class Command(BaseCommand):
         pindah = {35: date(2026, 11, 15), 36: date(2026, 12, 1)}
         for nomor, nama in NAMA_DEMO.items():
             nip_nrp = f"000SIM{nomor:03}"
-            nama_lama = f"Petugas Simulasi {nomor:02}"
+            nama_lama = [f"Petugas Simulasi {nomor:02}"]
+            if nomor in NAMA_DEMO_SEBELUMNYA:
+                nama_lama.append(NAMA_DEMO_SEBELUMNYA[nomor])
             bawaan = Personel.objects.filter(nip_nrp=nip_nrp)
-            jumlah_diubah += bawaan.filter(nama=nama_lama).update(nama=nama)
+            jumlah_diubah += bawaan.filter(nama__in=nama_lama).update(nama=nama)
             orang = bawaan.filter(nama=nama).first()
             if orang is None:
                 # Kode tetap mengenali baris demo saat operator mengubah nama atau NIP/NRP.

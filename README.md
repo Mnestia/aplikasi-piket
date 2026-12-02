@@ -127,17 +127,17 @@ Jalankan dari PowerShell di folder proyek setelah migration.
 .\.venv\Scripts\python.exe manage.py seed_demo --settings=config.simulasi
 ```
 
-Demo berisi 36 personel fiktif dengan nama lengkap tetap untuk setiap NIP/NRP **000SIM001–000SIM036**. Nomor 01–32 menjadi kelompok simulasi utama, 33–34 contoh BP, dan 35–36 contoh pindah tugas. Enam pangkat memiliki tingkat berbeda. **Urutan tingkat lintas TNI/PNS pada data demo hanya untuk simulasi.**
+Demo berisi 36 personel laki-laki fiktif dengan nama lengkap tetap untuk setiap NIP/NRP **000SIM001–000SIM036**. Nomor 01–32 menjadi kelompok simulasi utama, 33–34 contoh BP, dan 35–36 contoh pindah tugas. Enam pangkat memiliki tingkat berbeda. **Urutan tingkat lintas TNI/PNS pada data demo hanya untuk simulasi.**
 
 | Personel | Contoh periode (WIB) |
 | --- | --- |
 | 000SIM001 · Arga Pradana | Cuti sehari penuh 7–9 Desember, kembali 10 Desember pukul 00.00. |
-| 000SIM002 · Nadia Larasati | Dinas luar 12 Desember pukul 13.00 sampai 13 Desember pukul 08.00. Coba periksa shift 12 dan 13 Desember untuk melihat perbedaannya. |
+| 000SIM002 · Aditya Nugraha | Dinas luar 12 Desember pukul 13.00 sampai 13 Desember pukul 08.00. Coba periksa shift 12 dan 13 Desember untuk melihat perbedaannya. |
 | 000SIM003 · Dimas Wicaksana | Pendidikan sehari penuh 14–18 Desember, kembali 19 Desember pukul 00.00. |
 | 33 dan 34 | BP 33 terbuka sejak 30 November pukul 08.00. BP 34 mulai 25 November pukul 08.00 dan selesai 1 Januari 2027 pukul 08.00. |
 | 35 dan 36 | Pindah tugas efektif masing-masing 15 November dan 1 Desember 2026. |
 
-`seed_demo` menambahkan baris demo yang belum ada. Untuk personel lama, perintah mengganti nama hanya jika NIP/NRP dan nama masih persis cocok dengan pasangan bawaan, misalnya `000SIM001` dan “Petugas Simulasi 01”. Jumlah nama yang diperbarui ditampilkan setelah perintah selesai. Kode demo tetap menjaga perubahan operator pada nama, NIP/NRP, pangkat, dan waktu kembali. Benturan identitas dengan data lokal lain membatalkan transaksi.
+`seed_demo` menambahkan baris demo yang belum ada. Untuk personel lama, perintah mengganti nama hanya jika NIP/NRP dan nama masih persis cocok dengan data bawaan rilis terdahulu. Misalnya, `000SIM002` dengan nama “Petugas Simulasi 02” atau “Nadia Larasati” diperbarui menjadi “Aditya Nugraha”. Jumlah nama yang diperbarui ditampilkan setelah perintah selesai. Kode demo tetap menjaga perubahan operator pada nama, NIP/NRP, pangkat, dan waktu kembali. Benturan identitas dengan data lokal lain membatalkan transaksi.
 
 Setelah pembaruan, muat ulang halaman **Personel**. Versi jadwal baru memakai nama terkini. Versi jadwal yang sudah tersimpan dan PDF resmi yang sudah diarsipkan tetap menampilkan nama saat versi tersebut dibuat.
 

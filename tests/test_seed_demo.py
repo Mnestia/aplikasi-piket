@@ -41,7 +41,8 @@ class SeedDemoTests(TestCase):
         self.assertTrue(all(len(nama.split()) >= 2 for nama in nama_baru.values()))
         self.assertFalse(any(nama.startswith("Petugas Simulasi ") for nama in nama_baru.values()))
         self.assertEqual(nama_baru["000SIM001"], "Arga Pradana")
-        self.assertEqual(nama_baru["000SIM036"], "Maya Kartikasari")
+        self.assertEqual(nama_baru["000SIM002"], "Aditya Nugraha")
+        self.assertEqual(nama_baru["000SIM036"], "Aditama Laksono")
         for nomor in range(1, 37):
             Personel.objects.filter(nip_nrp=f"000SIM{nomor:03}").update(nama=f"Petugas Simulasi {nomor:02}")
 
@@ -50,14 +51,17 @@ class SeedDemoTests(TestCase):
         Personel.objects.filter(nip_nrp="000SIM003").update(nama="Petugas Simulasi 04")
         Personel.objects.filter(nip_nrp="000SIM004").update(nama="petugas simulasi 04")
         Personel.objects.filter(nip_nrp="000SIM005").update(nip_nrp="00123")
+        Personel.objects.filter(nip_nrp="000SIM006").update(nama="Nadia Larasati")
+        Personel.objects.filter(nip_nrp="000SIM036").update(nama="Maya Kartikasari")
         nama_baru.update({"000SIM002": "Nama pilihan operator", "000SIM003": "Petugas Simulasi 04",
-                          "000SIM004": "petugas simulasi 04", "00123": "Petugas Simulasi 05"})
+                          "000SIM004": "petugas simulasi 04", "00123": "Petugas Simulasi 05",
+                          "000SIM006": "Nadia Larasati"})
         del nama_baru["000SIM005"]
 
         identitas = Personel.objects.order_by("pk").values_list("pk", "nip_nrp", "kode_demo", "pangkat_id", "pindah_mulai")
         periode = Ketidakhadiran.objects.order_by("pk").values_list()
         sebelum = list(identitas), list(periode)
-        for jumlah in (32, 0):
+        for jumlah in (31, 0):
             self.assertIn(f"Nama bawaan lama yang diperbarui: {jumlah}.", self.seed())
             self.assertEqual(dict(Personel.objects.values_list("nip_nrp", "nama")), nama_baru)
             self.assertEqual((list(identitas.all()), list(periode.all())), sebelum)
