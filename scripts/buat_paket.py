@@ -8,7 +8,7 @@ import subprocess
 import sys
 from contextlib import closing
 from pathlib import Path
-from tempfile import TemporaryDirectory
+from tempfile import NamedTemporaryFile, TemporaryDirectory
 from zipfile import ZIP_DEFLATED, ZipFile
 
 
@@ -60,12 +60,14 @@ def buat_paket(tujuan):
                            cwd=salinan, env=env, check=True)
         periksa_database(salinan / "db.sqlite3")
 
-        zip_baru = Path(sementara) / "aplikasi-piket.zip"
-        with ZipFile(zip_baru, "w", ZIP_DEFLATED) as arsip:
-            for nama in [*berkas, "db.sqlite3"]:
-                arsip.write(salinan / nama, f"aplikasi-piket/{nama}")
-        hasil = tujuan / zip_baru.name
-        zip_baru.replace(hasil)
+        # Di Windows, ZIP mewarisi izin folder distribusi ketika berkas dibuat.
+        hasil = tujuan / "aplikasi-piket.zip"
+        with NamedTemporaryFile(dir=tujuan, suffix=".zip.tmp", delete_on_close=False) as zip_baru:
+            with ZipFile(zip_baru, "w", ZIP_DEFLATED) as arsip:
+                for nama in [*berkas, "db.sqlite3"]:
+                    arsip.write(salinan / nama, f"aplikasi-piket/{nama}")
+            zip_baru.close()
+            Path(zip_baru.name).replace(hasil)
     return hasil
 
 
