@@ -1,10 +1,32 @@
 # Sistem Penjadwalan Piket Kantor
 
+## Mulai cepat di Windows
+
+1. Pasang **Python 3.14 untuk Windows 64-bit** jika belum tersedia. Saat instalasi, aktifkan Python Launcher atau **Add python.exe to PATH**. [Penginstal Python untuk Windows](https://www.python.org/downloads/release/python-3144/)
+2. Ekstrak **seluruh isi** `aplikasi-piket.zip` ke folder baru yang bisa Anda tulisi. Buka folder **aplikasi-piket** di dalam hasil ekstraksi.
+3. Klik dua kali **jalankan.bat**. Siapkan koneksi internet untuk pemasangan dependensi pertama kali. Biarkan jendela peluncur terbuka selama bekerja.
+4. Saat diminta, buat akun admin dengan nama pengguna dan kata sandi pribadi. Setelah alamat aplikasi muncul, buka [Piket Kantor](http://127.0.0.1:8000/) dan klik **Masuk** setelah mengisi kredensial.
+5. Buka **Data Personel → Personel** untuk melihat 36 personel fiktif beserta NIP/NRP, pangkat, dan statusnya. Untuk draf pertama, buka **Jadwal Bulanan**, pilih bulan (misalnya Januari 2027), klik **Buka bulan**, pilih **Mulai tanpa histori**, lalu klik **Buat Draf**.
+
+Jadwal awal sengaja kosong agar Anda bisa menyusun draf sendiri. Semua langkah di atas menggunakan database dalam paket di port 8000. Untuk berhenti, tekan `Ctrl+C` di jendela peluncur. Pada hari berikutnya, klik **jalankan.bat** dari folder ekstraksi yang sama agar akun, perubahan personel, dan jadwal Anda tersedia kembali.
+
+## Panduan lanjutan
+
 Aplikasi Django untuk satu komputer admin Windows. Setelah masuk, admin bekerja dari dashboard untuk melihat shift yang sedang berlangsung, menyusun dan memeriksa draf bulanan, lalu mencatat pengesahan pejabat. Menu **Aturan Piket** memuat [sepuluh aturan kantor](docs/aturan-piket.md).
 
-## Instalasi pertama
+### Membangun ZIP distribusi dari clone GitHub
 
-Gunakan PowerShell dari folder proyek. Instalasi ini diuji dengan Python 3.14.4 64-bit, Django 5.2.19, dan Google OR-Tools 9.15.6755. Siapkan koneksi internet untuk memasang dependensi. Setelah terpasang, aplikasi dan CSS dapat digunakan secara luring.
+Dari clone repositori dengan Git dan dependensi proyek terpasang, jalankan di PowerShell:
+
+```powershell
+.\.venv\Scripts\python.exe scripts\buat_paket.py
+```
+
+Bagikan **dist/aplikasi-piket.zip**. Skrip menyalin berkas aplikasi ke folder sementara, menjalankan migration dan `seed_demo` di sana, lalu mengemas database baru. Setiap ZIP dimulai dengan 36 identitas contoh, enam pangkat, lima periode ketidakhadiran, serta nol akun dan jadwal. Simpan cadangan instalasi kerja secara terpisah.
+
+### Instalasi manual dari clone GitHub
+
+Clone GitHub berisi source. Langkah manual berikut membuat database kerja kosong. Pengguna ZIP dapat langsung mengikuti **Mulai cepat di Windows**. Instalasi ini diuji dengan Python 3.14.4 64-bit, Django 5.2.19, dan Google OR-Tools 9.15.6755. Jalankan PowerShell dari folder proyek. Setelah dependensi terpasang, aplikasi dapat digunakan secara luring.
 
 1. Pasang Python 3.14 untuk Windows x64. Untuk menggunakan versi yang diuji, pilih **Windows installer (64-bit)** di bagian **Files**, jalankan penginstal, lalu buka PowerShell di folder proyek. [Unduhan Python 3.14.4](https://www.python.org/downloads/release/python-3144/)
 
@@ -56,7 +78,7 @@ Buka [Piket Kantor di localhost](http://127.0.0.1:8000/). Halaman awal menampilk
 **Masuk di komputer admin**
 
 1. Buka [halaman login aplikasi](http://127.0.0.1:8000/).
-2. Isi nama pengguna akun staf atau admin dan kata sandi lokalnya. Jika memakai akun `Admin`, gunakan huruf A besar.
+2. Isi nama pengguna akun staf atau admin dan kata sandi lokalnya.
 3. Klik **Masuk** untuk membuka dashboard. Jika Anda membuka tautan internal terlebih dahulu, misalnya **Jadwal Bulanan**, aplikasi akan mengembalikan Anda ke halaman tersebut sesuai izin akun.
 
 Akun tersimpan di database SQLite pada komputer admin.
@@ -117,7 +139,7 @@ Biarkan server kerja berjalan pada port 8000. Buka terminal PowerShell kedua di 
 .\.venv\Scripts\python.exe manage.py runserver 127.0.0.1:8001 --settings=config.simulasi
 ```
 
-Buka [halaman masuk simulasi](http://127.0.0.1:8001/) atau [jadwal simulasi Januari 2027](http://127.0.0.1:8001/jadwal/?bulan=2027-01). Penanda **Mode simulasi** terlihat sejak halaman login. Akun, sesi browser, dan data simulasi terpisah dari mode kerja. Gunakan draf Januari–Februari v1 yang telah tersedia. Pada instalasi baru, ikuti **Simulasi pertama** di bawah untuk mengisi data dan menyusun kedua draf. Nama petugas mengikuti hasil solver setempat.
+Buka [halaman masuk simulasi](http://127.0.0.1:8001/) atau [jadwal simulasi Januari 2027](http://127.0.0.1:8001/jadwal/?bulan=2027-01). Penanda **Mode simulasi** terlihat sejak halaman login. Akun, sesi browser, dan data simulasi terpisah dari mode kerja. Jika sudah memiliki draf Januari–Februari di database simulasi, buka versi yang tersimpan. Pada instalasi baru, ikuti **Simulasi pertama** di bawah untuk mengisi data simulasi dan menyusun kedua draf.
 
 ## Data demo Desember 2026
 
