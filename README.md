@@ -127,17 +127,19 @@ Jalankan dari PowerShell di folder proyek setelah migration.
 .\.venv\Scripts\python.exe manage.py seed_demo --settings=config.simulasi
 ```
 
-Demo berisi 36 personel buatan bernama **Petugas Simulasi 01–36** dengan identitas **000SIM001–000SIM036**. Nomor 01–32 menjadi kelompok simulasi utama, 33–34 contoh BP, dan 35–36 contoh pindah tugas. Enam pangkat memiliki tingkat berbeda. **Urutan tingkat lintas TNI/PNS pada data demo hanya untuk simulasi.**
+Demo berisi 36 personel fiktif dengan nama lengkap tetap untuk setiap NIP/NRP **000SIM001–000SIM036**. Nomor 01–32 menjadi kelompok simulasi utama, 33–34 contoh BP, dan 35–36 contoh pindah tugas. Enam pangkat memiliki tingkat berbeda. **Urutan tingkat lintas TNI/PNS pada data demo hanya untuk simulasi.**
 
 | Personel | Contoh periode (WIB) |
 | --- | --- |
-| 01 | Cuti sehari penuh 7–9 Desember, kembali 10 Desember pukul 00.00. |
-| 02 | Dinas luar 12 Desember pukul 13.00 sampai 13 Desember pukul 08.00. Coba periksa shift 12 dan 13 Desember untuk melihat perbedaannya. |
-| 03 | Pendidikan sehari penuh 14–18 Desember, kembali 19 Desember pukul 00.00. |
+| 000SIM001 · Arga Pradana | Cuti sehari penuh 7–9 Desember, kembali 10 Desember pukul 00.00. |
+| 000SIM002 · Nadia Larasati | Dinas luar 12 Desember pukul 13.00 sampai 13 Desember pukul 08.00. Coba periksa shift 12 dan 13 Desember untuk melihat perbedaannya. |
+| 000SIM003 · Dimas Wicaksana | Pendidikan sehari penuh 14–18 Desember, kembali 19 Desember pukul 00.00. |
 | 33 dan 34 | BP 33 terbuka sejak 30 November pukul 08.00. BP 34 mulai 25 November pukul 08.00 dan selesai 1 Januari 2027 pukul 08.00. |
 | 35 dan 36 | Pindah tugas efektif masing-masing 15 November dan 1 Desember 2026. |
 
-Command mengenali setiap baris melalui kode demo tetap dan hanya menambahkan baris yang belum ada. Nama, NIP/NRP, tingkat pangkat, atau waktu kembali yang sudah diedit tetap tersimpan saat command diulang. Jika NIP/NRP atau nama pangkat dalam kelompok yang sama berbenturan dengan data lokal lain, transaksi dibatalkan dan penyebabnya dilaporkan.
+`seed_demo` menambahkan baris demo yang belum ada. Untuk personel lama, perintah mengganti nama hanya jika NIP/NRP dan nama masih persis cocok dengan pasangan bawaan, misalnya `000SIM001` dan “Petugas Simulasi 01”. Jumlah nama yang diperbarui ditampilkan setelah perintah selesai. Kode demo tetap menjaga perubahan operator pada nama, NIP/NRP, pangkat, dan waktu kembali. Benturan identitas dengan data lokal lain membatalkan transaksi.
+
+Setelah pembaruan, muat ulang halaman **Personel**. Versi jadwal baru memakai nama terkini. Versi jadwal yang sudah tersimpan dan PDF resmi yang sudah diarsipkan tetap menampilkan nama saat versi tersebut dibuat.
 
 ## Menyusun dan memeriksa draf bulanan
 
@@ -203,7 +205,7 @@ CP-SAT terlebih dahulu mencoba satu susunan pasangan untuk memperoleh draf awal.
 
 Ringkasan mencantumkan pasangan, beban dan Sabtu dasar serta berlaku per orang, cadangan, perbedaan tugas, dan kewajiban lintas bulan. Cadangan adalah kandidat yang tersedia setidaknya untuk satu shift dan tidak memiliki pasangan bulanan. Ia masih dapat bertugas sebagai pengganti. Penugasan dasar tetap menentukan rotasi, kewajiban Kamis, dan kuota Sabtu. Versi baru berstatus **draf** sampai pengesahan dicatat.
 
-**Contoh dari simulasi yang diperiksa.** Pada Sabtu 30 Januari 2027, Petugas Simulasi 18 dan 21 mendapat tugas dasar. Keduanya bebas dari tugas dasar pada 31 Januari–3 Februari. Untuk menguji penggantian, pada database simulasi ditambahkan cuti Petugas 18 tanggal 5 Februari pukul 06.00–10.00 WIB. Dua jam pertama cuti beririsan dengan akhir shift Kamis 4 Februari. Draf Februari v1 tetap mencatat 18 dan 21 pada jadwal dasar, sedangkan jadwal berlaku mencatat 22 dan 21. Nomor petugas dapat berbeda pada penyusunan baru.
+**Contoh dari simulasi yang diperiksa.** Pada Sabtu 30 Januari 2027, personel `000SIM018` dan `000SIM021` mendapat tugas dasar. Keduanya bebas dari tugas dasar pada 31 Januari–3 Februari. Cuti `000SIM018` pada 5 Februari pukul 06.00–10.00 WIB beririsan selama dua jam dengan akhir shift Kamis 4 Februari. Draf Februari v1 mencatat `000SIM018` dan `000SIM021` pada jadwal dasar. Pada jadwal berlaku, `000SIM022` menggantikan `000SIM018`. Identitas tersebut dapat dicari di halaman Personel meskipun nama pada draf lama berbeda dari nama terkini.
 
 Untuk mengulangi pengujian dengan data sementara, jalankan perintah berikut. Tes memilih kasus dari hasil solver, mencatat cuti, memeriksa jadwal berlaku dan rotasi, lalu menguji bahwa laporan versi lama tetap sama setelah data pangkat diubah.
 

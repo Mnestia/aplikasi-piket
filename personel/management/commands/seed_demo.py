@@ -7,18 +7,62 @@ from personel.ketersediaan import WIB
 from personel.models import Ketidakhadiran, Pangkat, Personel
 
 
+# Nomor tetap ini membentuk NIP/NRP 000SIM001–000SIM036.
+NAMA_DEMO = {
+    1: "Arga Pradana",
+    2: "Nadia Larasati",
+    3: "Dimas Wicaksana",
+    4: "Sekar Ayuningtyas",
+    5: "Fajar Mahendra",
+    6: "Ratih Kurniasari",
+    7: "Bagas Samudra",
+    8: "Intan Puspitasari",
+    9: "Rizki Adinata",
+    10: "Ayu Kirana",
+    11: "Bayu Pamungkas",
+    12: "Melati Kusumadewi",
+    13: "Raka Wibisana",
+    14: "Nisa Rahmadani",
+    15: "Yudha Prasetya",
+    16: "Laras Pertiwi",
+    17: "Galih Saputra",
+    18: "Anindya Paramesti",
+    19: "Bima Aryasatya",
+    20: "Dian Maharani",
+    21: "Gilang Wiratama",
+    22: "Soraya Kinasih",
+    23: "Ilham Pambudi",
+    24: "Wulan Purnamasari",
+    25: "Tegar Adiwijaya",
+    26: "Rani Cahyaningrum",
+    27: "Arief Daniswara",
+    28: "Vina Handayani",
+    29: "Surya Kartanegara",
+    30: "Aulia Pramesti",
+    31: "Damar Kuswanto",
+    32: "Fitri Wulandari",
+    33: "Reza Alfarizi",
+    34: "Citra Anggraini",
+    35: "Hendra Baskara",
+    36: "Maya Kartikasari",
+}
+
+
 class Command(BaseCommand):
-    help = "Tambahkan data piket fiktif untuk Desember 2026. Pertahankan semua baris yang sudah ada."
+    help = "Siapkan data piket fiktif Desember 2026 dan perbarui nama bawaan demo lama."
 
     def handle(self, *args, **options):
         try:
             with transaction.atomic():
-                self.isi_demo()
+                jumlah_diubah = self.isi_demo()
         except IntegrityError as exc:
             raise CommandError(
-                "Identitas demo berbenturan dengan data yang sudah ada. Seluruh penambahan dibatalkan."
+                "Identitas demo berbenturan dengan data yang sudah ada. Seluruh perubahan dibatalkan."
             ) from exc
-        self.stdout.write(self.style.SUCCESS("Demo Desember 2026 siap: 36 personel, 6 pangkat, 5 periode."))
+        self.stdout.write(self.style.SUCCESS(
+            "Demo Desember 2026 siap: 36 personel, 6 pangkat, 5 periode. "
+            f"Nama bawaan lama yang diperbarui: {jumlah_diubah}."
+        ))
 
     def isi_demo(self):
         pangkat_demo = []
@@ -33,14 +77,24 @@ class Command(BaseCommand):
             pangkat_demo.append(pangkat)
 
         personel = {}
+        jumlah_diubah = 0
         pindah = {35: date(2026, 11, 15), 36: date(2026, 12, 1)}
-        for nomor in range(1, 37):
-            personel[nomor], _ = Personel.objects.get_or_create(
-                kode_demo=f"sim-{nomor:02}", defaults={
-                    "nama": f"Petugas Simulasi {nomor:02}", "nip_nrp": f"000SIM{nomor:03}",
-                    "pangkat": pangkat_demo[(nomor - 1) % len(pangkat_demo)], "pindah_mulai": pindah.get(nomor),
-                },
-            )
+        for nomor, nama in NAMA_DEMO.items():
+            nip_nrp = f"000SIM{nomor:03}"
+            nama_lama = f"Petugas Simulasi {nomor:02}"
+            bawaan = Personel.objects.filter(nip_nrp=nip_nrp)
+            jumlah_diubah += bawaan.filter(nama=nama_lama).update(nama=nama)
+            orang = bawaan.filter(nama=nama).first()
+            if orang is None:
+                # Kode tetap mengenali baris demo saat operator mengubah nama atau NIP/NRP.
+                orang, _ = Personel.objects.get_or_create(
+                    kode_demo=f"sim-{nomor:02}", defaults={
+                        "nama": nama, "nip_nrp": nip_nrp,
+                        "pangkat": pangkat_demo[(nomor - 1) % len(pangkat_demo)],
+                        "pindah_mulai": pindah.get(nomor),
+                    },
+                )
+            personel[nomor] = orang
 
         for nomor, jenis, mulai, selesai, penuh in [
             (1, "cuti", datetime(2026, 12, 7), datetime(2026, 12, 10), True),
@@ -56,3 +110,4 @@ class Command(BaseCommand):
                     "sehari_penuh": penuh, "keterangan": "Contoh fiktif untuk simulasi Desember 2026.",
                 },
             )
+        return jumlah_diubah
