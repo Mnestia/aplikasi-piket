@@ -1,26 +1,13 @@
 """Siapkan dan jalankan aplikasi kerja dari virtual environment Windows."""
 
 import os
-import subprocess
 import sys
-from importlib.metadata import PackageNotFoundError, version
 from pathlib import Path
 
 from siapkan_env import main as siapkan_env
 
 
 PROYEK = Path(__file__).resolve().parents[1]
-
-
-def dependensi_siap():
-    for baris in (PROYEK / "requirements.txt").read_text(encoding="utf-8").splitlines():
-        nama, pin = baris.split("==")
-        try:
-            if version(nama) != pin:
-                return False
-        except PackageNotFoundError:
-            return False
-    return True
 
 
 def main():
@@ -31,9 +18,6 @@ def main():
     port = os.environ.get("PIKET_PORT", "8000")
     if not port.isascii() or not port.isdecimal() or not 1 <= int(port) <= 65535:
         sys.exit("PIKET_PORT harus berupa nomor port antara 1 dan 65535.")
-    if not dependensi_siap():
-        print("Memasang dependensi. Siapkan koneksi internet untuk pemasangan ini.", flush=True)
-        subprocess.run([sys.executable, "-m", "pip", "install", "-r", "requirements.txt"], check=True)
     if not (PROYEK / ".env").exists():
         siapkan_env()
 

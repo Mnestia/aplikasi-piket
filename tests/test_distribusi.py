@@ -47,7 +47,7 @@ class DistribusiWindowsTests(TestCase):
 
 @skipUnless(sys.platform == "win32", "Pemilihan interpreter menggunakan Windows PowerShell.")
 class PeluncurWindowsTests(TestCase):
-    def test_pilih_python_dari_path_dan_gunakan_kembali_venv(self):
+    def test_kandidat_harus_memasang_requirements_dan_memulihkan_venv_lama(self):
         with TemporaryDirectory(prefix="Piket uji ") as folder:
             root = Path(folder)
             skrip = root / "scripts" / "pilih_python.ps1"
@@ -58,15 +58,31 @@ class PeluncurWindowsTests(TestCase):
             env = {**os.environ, "PATH": str(root)}
             gagal = subprocess.run(cmd, env=env, capture_output=True)
             self.assertNotEqual(gagal.returncode, 0)
-            self.assertIn(b"3.12 sampai 3.14", gagal.stdout)
+            self.assertIn(b"Python 3.x tidak ditemukan", gagal.stdout)
             self.assertFalse((root / ".venv").exists())
 
-            # Hanya interpreter pengujian ini yang tersedia melalui PATH.
+            # Percobaan offline yang pasti gagal, termasuk jika Python global memiliki Django.
+            (root / "requirements.txt").write_text("piket-paket-tidak-ada==1.0\n")
+            lama = root / ".venv"
+            lama.mkdir()
+            penanda = lama / "penanda"
+            penanda.write_bytes(b"lingkungan milik operator")
+            env["PIP_NO_INDEX"] = "1"
             env["PATH"] = str(Path(sys._base_executable).parent)
-            subprocess.run(cmd, env=env, check=True, capture_output=True)
-            python = root / ".venv/Scripts/python.exe"
-            versi = subprocess.check_output([python, "--version"]).decode().strip()
-            self.assertEqual(versi, f"Python {sys.version.split()[0]}")
-            env["PATH"] = str(root)
-            ulang = subprocess.run(cmd, env=env, check=True, capture_output=True)
-            self.assertIn(b"dari .venv", ulang.stdout)
+            hasil = subprocess.run(cmd, env=env, capture_output=True)
+            self.assertNotEqual(hasil.returncode, 0)
+            self.assertIn(b"Pemasangan requirements gagal", hasil.stdout)
+            self.assertIn(b"piket-paket-tidak-ada", hasil.stdout)
+            self.assertEqual(penanda.read_bytes(), b"lingkungan milik operator")
+            self.assertFalse((lama / "pyvenv.cfg").exists())
+            self.assertFalse((root / "db.sqlite3").exists())
+
+            # pip berhasil dengan berkas kosong, tetapi Django di luar kandidat
+            # tidak boleh membuat pemeriksaan impor di dalam .venv berhasil.
+            (root / "requirements.txt").write_text("")
+            hasil = subprocess.run(cmd, env=env, capture_output=True)
+            self.assertNotEqual(hasil.returncode, 0)
+            self.assertIn(b"Impor dependensi utama gagal", hasil.stdout)
+            self.assertIn(b"No module named 'django'", hasil.stdout)
+            self.assertEqual(penanda.read_bytes(), b"lingkungan milik operator")
+            self.assertFalse(list(root.glob(".venv-sebelumnya-*")))

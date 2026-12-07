@@ -3,7 +3,7 @@ setlocal
 cd /d "%~dp0" || goto gagal
 powershell.exe -NoProfile -ExecutionPolicy Bypass -File "%~dp0scripts\pilih_python.ps1"
 if errorlevel 1 goto gagal
-".venv\Scripts\python.exe" scripts\mulai.py
+".venv\Scripts\python.exe" -E -s scripts\mulai.py
 if errorlevel 1 goto gagal
 exit /b 0
 

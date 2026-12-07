@@ -2,7 +2,7 @@
 
 ## Mulai cepat di Windows
 
-1. Gunakan **CPython 3.12, 3.13, atau 3.14 untuk Windows x64** (instalasi standar). Jika perlu memasang Python, pilih **Windows installer (64-bit)** dan aktifkan Python Launcher atau **Add python.exe to PATH**. [Unduhan Python untuk Windows](https://www.python.org/downloads/windows/)
+1. Siapkan **Python 3 untuk Windows**. Jika perlu memasang Python, CPython 3.12, 3.13, dan 3.14 edisi x64 standar sudah pernah lulus pengujian proyek. Aktifkan Python Launcher atau **Add python.exe to PATH** agar peluncur dapat menemukan instalasinya. [Unduhan Python untuk Windows](https://www.python.org/downloads/windows/)
 2. Ekstrak **seluruh isi** `aplikasi-piket.zip` ke folder baru yang bisa Anda tulisi. Buka folder **aplikasi-piket** di dalam hasil ekstraksi.
 3. Klik dua kali **jalankan.bat**. Siapkan koneksi internet untuk pemasangan dependensi pertama kali. Biarkan jendela peluncur terbuka selama bekerja.
 4. Saat diminta, buat akun admin dengan nama pengguna dan kata sandi pribadi. Setelah alamat aplikasi muncul, buka [Piket Kantor](http://127.0.0.1:8000/) dan klik **Masuk** setelah mengisi kredensial.
@@ -18,9 +18,11 @@ Aplikasi Django untuk satu komputer admin Windows. Setelah masuk, admin bekerja 
 
 **Minimum menurut metadata paket adalah Python 3.12.** Dari 17 dependensi terkunci, NumPy 2.5.5 menetapkan batas bawah tertinggi (`Requires-Python >=3.12`). Wheel Windows x64 yang cocok untuk seluruh dependensi tersedia bersama pada CPython standar 3.12, 3.13, dan 3.14. OR-Tools 9.15.6755 menyediakan wheel khusus tiap versi tersebut dan belum menyediakan wheel untuk 3.15 atau varian *free-threaded*. [Metadata NumPy](https://pypi.org/project/numpy/2.5.5/) · [Berkas rilis OR-Tools](https://pypi.org/project/ortools/9.15.6755/#files)
 
-**Uji Windows x64:** instalasi dependensi, `pip check`, `manage.py check`, dan seluruh tes aplikasi diperiksa pada 3.12.13, 3.13.13, 3.14.4, dan 3.14.7. Pengujian Python 3.13 di Linux sebelumnya merupakan pengujian terpisah.
+**Hasil pengujian Windows x64.** Pada 3.12.13, 3.13.13, 3.14.4, dan 3.14.7, dependensi terkunci berhasil dipasang dan pengujian aplikasi lulus. Pada 3.11.15, pip tidak menemukan distribusi NumPy 2.5.5 yang cocok. Pada 3.15.0, pip tidak menemukan distribusi OR-Tools 9.15.6755 yang cocok dan peluncur berhasil melanjutkan ke 3.14.7. Hasil Linux 3.13 dari pengujian sebelumnya dicatat terpisah.
 
-Peluncur memakai kembali `.venv` yang kompatibel. Pada instalasi baru, peluncur memeriksa interpreter yang terdaftar di Python Launcher (`py`) atau di PATH, memilih versi kompatibel tertinggi hingga nomor patch, lalu menampilkan versinya. Jika `.venv` lama tidak cocok, tutup aplikasi, ganti nama folder `.venv`, dan klik lagi **jalankan.bat** untuk membuat lingkungan baru.
+**Cara peluncur memilih Python.** Peluncur memeriksa `.venv` yang sudah ada terlebih dahulu. Jika perlu membuat lingkungan baru, peluncur mencoba interpreter Python 3 dari Python Launcher (`py`) dan PATH, mulai dari nomor versi tertinggi. Dalam setiap `.venv` kandidat, peluncur memasang `requirements.txt`, menjalankan `pip check`, mengimpor Django, OR-Tools CP-SAT, NumPy, pandas, ReportLab, Pillow, Markdown, dan python-dotenv, lalu menjalankan `manage.py check`. Kandidat pertama yang lulus semuanya digunakan. Pada pembukaan berikutnya pip dapat memakai paket yang sudah terpasang.
+
+Jika percobaan gagal, jendela menampilkan tahap dan penyebabnya sebelum mencoba interpreter berikutnya. Bila lingkungan pengganti berhasil, folder lama disimpan sebagai `.venv-sebelumnya-…` di folder proyek. Bila semua kandidat gagal, peluncur mengembalikan folder lama ke nama `.venv`. Pembuatan akun dan migration baru berjalan setelah lingkungan lulus pemeriksaan.
 
 ### Membangun ZIP distribusi dari clone GitHub
 
@@ -36,17 +38,16 @@ Bagikan **dist/aplikasi-piket.zip**. Skrip menyalin berkas aplikasi ke folder se
 
 Clone GitHub berisi source. Langkah manual berikut membuat database kerja kosong. Pengguna ZIP dapat langsung mengikuti **Mulai cepat di Windows**. Jalankan PowerShell dari folder proyek. Setelah dependensi terpasang, aplikasi dapat digunakan secara luring.
 
-1. Siapkan CPython Windows x64 dalam rentang di atas. Gunakan pemilih interpreter yang sama dengan peluncur untuk menyiapkan `.venv`.
+1. Gunakan pemilih interpreter yang sama dengan peluncur untuk membuat atau memeriksa `.venv` dan memasang dependensi.
 
    ```powershell
    powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\scripts\pilih_python.ps1
    .\.venv\Scripts\python.exe --version
    ```
 
-2. Pasang dependensi dan buat kunci rahasia khusus komputer ini.
+2. Setelah pemilih melaporkan seluruh pemeriksaan lulus, buat kunci rahasia khusus komputer ini.
 
    ```powershell
-   .\.venv\Scripts\python.exe -m pip install -r requirements.txt
    .\.venv\Scripts\python.exe .\scripts\siapkan_env.py
    ```
 

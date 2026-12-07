@@ -1,4 +1,6 @@
 .venv/
+.venv-sebelumnya-*/
+.piket-setup.lock
 __pycache__/
 *.py[cod]
 
