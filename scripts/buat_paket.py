@@ -16,7 +16,7 @@ PROYEK = Path(__file__).resolve().parents[1]
 BERKAS = (
     "manage.py", "requirements.txt", "README.md", "AGENTS.md", ".env.example", "jalankan.bat",
     "docs/aturan-piket.md", "docs/penggantian.md", "scripts/salin_database.py",
-    "scripts/siapkan_env.py", "scripts/mulai.py", "scripts/buat_paket.py",
+    "scripts/siapkan_env.py", "scripts/mulai.py", "scripts/pilih_python.ps1", "scripts/buat_paket.py",
 )
 # Hanya source yang dilacak Git dari direktori aplikasi yang boleh ikut.
 POLA = (

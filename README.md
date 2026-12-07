@@ -2,7 +2,7 @@
 
 ## Mulai cepat di Windows
 
-1. Pasang **Python 3.14 untuk Windows 64-bit** jika belum tersedia. Saat instalasi, aktifkan Python Launcher atau **Add python.exe to PATH**. [Penginstal Python untuk Windows](https://www.python.org/downloads/release/python-3144/)
+1. Gunakan **CPython 3.12, 3.13, atau 3.14 untuk Windows x64** (instalasi standar). Jika perlu memasang Python, pilih **Windows installer (64-bit)** dan aktifkan Python Launcher atau **Add python.exe to PATH**. [Unduhan Python untuk Windows](https://www.python.org/downloads/windows/)
 2. Ekstrak **seluruh isi** `aplikasi-piket.zip` ke folder baru yang bisa Anda tulisi. Buka folder **aplikasi-piket** di dalam hasil ekstraksi.
 3. Klik dua kali **jalankan.bat**. Siapkan koneksi internet untuk pemasangan dependensi pertama kali. Biarkan jendela peluncur terbuka selama bekerja.
 4. Saat diminta, buat akun admin dengan nama pengguna dan kata sandi pribadi. Setelah alamat aplikasi muncul, buka [Piket Kantor](http://127.0.0.1:8000/) dan klik **Masuk** setelah mengisi kredensial.
@@ -13,6 +13,14 @@ Jadwal awal sengaja kosong agar Anda bisa menyusun draf sendiri. Semua langkah d
 ## Panduan lanjutan
 
 Aplikasi Django untuk satu komputer admin Windows. Setelah masuk, admin bekerja dari dashboard untuk melihat shift yang sedang berlangsung, menyusun dan memeriksa draf bulanan, lalu mencatat pengesahan pejabat. Menu **Aturan Piket** memuat [sepuluh aturan kantor](docs/aturan-piket.md).
+
+### Kompatibilitas Python
+
+**Minimum menurut metadata paket adalah Python 3.12.** Dari 17 dependensi terkunci, NumPy 2.5.5 menetapkan batas bawah tertinggi (`Requires-Python >=3.12`). Wheel Windows x64 yang cocok untuk seluruh dependensi tersedia bersama pada CPython standar 3.12, 3.13, dan 3.14. OR-Tools 9.15.6755 menyediakan wheel khusus tiap versi tersebut dan belum menyediakan wheel untuk 3.15 atau varian *free-threaded*. [Metadata NumPy](https://pypi.org/project/numpy/2.5.5/) · [Berkas rilis OR-Tools](https://pypi.org/project/ortools/9.15.6755/#files)
+
+**Uji Windows x64:** instalasi dependensi, `pip check`, `manage.py check`, dan seluruh tes aplikasi diperiksa pada 3.12.13, 3.13.13, 3.14.4, dan 3.14.7. Pengujian Python 3.13 di Linux sebelumnya merupakan pengujian terpisah.
+
+Peluncur memakai kembali `.venv` yang kompatibel. Pada instalasi baru, peluncur memeriksa interpreter yang terdaftar di Python Launcher (`py`) atau di PATH, memilih versi kompatibel tertinggi hingga nomor patch, lalu menampilkan versinya. Jika `.venv` lama tidak cocok, tutup aplikasi, ganti nama folder `.venv`, dan klik lagi **jalankan.bat** untuk membuat lingkungan baru.
 
 ### Membangun ZIP distribusi dari clone GitHub
 
@@ -26,16 +34,14 @@ Bagikan **dist/aplikasi-piket.zip**. Skrip menyalin berkas aplikasi ke folder se
 
 ### Instalasi manual dari clone GitHub
 
-Clone GitHub berisi source. Langkah manual berikut membuat database kerja kosong. Pengguna ZIP dapat langsung mengikuti **Mulai cepat di Windows**. Instalasi ini diuji dengan Python 3.14.4 64-bit, Django 5.2.19, dan Google OR-Tools 9.15.6755. Jalankan PowerShell dari folder proyek. Setelah dependensi terpasang, aplikasi dapat digunakan secara luring.
+Clone GitHub berisi source. Langkah manual berikut membuat database kerja kosong. Pengguna ZIP dapat langsung mengikuti **Mulai cepat di Windows**. Jalankan PowerShell dari folder proyek. Setelah dependensi terpasang, aplikasi dapat digunakan secara luring.
 
-1. Pasang Python 3.14 untuk Windows x64. Untuk menggunakan versi yang diuji, pilih **Windows installer (64-bit)** di bagian **Files**, jalankan penginstal, lalu buka PowerShell di folder proyek. [Unduhan Python 3.14.4](https://www.python.org/downloads/release/python-3144/)
+1. Siapkan CPython Windows x64 dalam rentang di atas. Gunakan pemilih interpreter yang sama dengan peluncur untuk menyiapkan `.venv`.
 
    ```powershell
-   py -3.14 --version
-   py -3.14 -m venv .venv
+   powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\scripts\pilih_python.ps1
+   .\.venv\Scripts\python.exe --version
    ```
-
-   Jika komputer menyediakan perintah `python3.14`, dapat pula digunakan `python3.14 -m venv .venv`.
 
 2. Pasang dependensi dan buat kunci rahasia khusus komputer ini.
 

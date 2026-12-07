@@ -1,5 +1,8 @@
 import os
+import shutil
 import sqlite3
+import subprocess
+import sys
 from contextlib import closing
 from pathlib import Path
 from tempfile import TemporaryDirectory
@@ -19,6 +22,7 @@ class DistribusiWindowsTests(TestCase):
                 paket = buat_paket(tujuan)
             with ZipFile(paket) as arsip:
                 self.assertIsNone(arsip.testzip())
+                self.assertIn("aplikasi-piket/scripts/pilih_python.ps1", arsip.namelist())
                 for nama in arsip.namelist():
                     path = Path(nama)
                     self.assertEqual(path.parts[0], "aplikasi-piket")
@@ -39,3 +43,30 @@ class DistribusiWindowsTests(TestCase):
                 }.items():
                     with self.subTest(tabel=tabel):
                         self.assertEqual(db.execute(f"SELECT COUNT(*) FROM {tabel}").fetchone(), (jumlah,))
+
+
+@skipUnless(sys.platform == "win32", "Pemilihan interpreter menggunakan Windows PowerShell.")
+class PeluncurWindowsTests(TestCase):
+    def test_pilih_python_dari_path_dan_gunakan_kembali_venv(self):
+        with TemporaryDirectory(prefix="Piket uji ") as folder:
+            root = Path(folder)
+            skrip = root / "scripts" / "pilih_python.ps1"
+            skrip.parent.mkdir()
+            shutil.copyfile(PROYEK / "scripts" / skrip.name, skrip)
+            powershell = Path(os.environ["SystemRoot"]) / "System32/WindowsPowerShell/v1.0/powershell.exe"
+            cmd = [powershell, "-NoProfile", "-ExecutionPolicy", "Bypass", "-File", skrip]
+            env = {**os.environ, "PATH": str(root)}
+            gagal = subprocess.run(cmd, env=env, capture_output=True)
+            self.assertNotEqual(gagal.returncode, 0)
+            self.assertIn(b"3.12 sampai 3.14", gagal.stdout)
+            self.assertFalse((root / ".venv").exists())
+
+            # Hanya interpreter pengujian ini yang tersedia melalui PATH.
+            env["PATH"] = str(Path(sys._base_executable).parent)
+            subprocess.run(cmd, env=env, check=True, capture_output=True)
+            python = root / ".venv/Scripts/python.exe"
+            versi = subprocess.check_output([python, "--version"]).decode().strip()
+            self.assertEqual(versi, f"Python {sys.version.split()[0]}")
+            env["PATH"] = str(root)
+            ulang = subprocess.run(cmd, env=env, check=True, capture_output=True)
+            self.assertIn(b"dari .venv", ulang.stdout)
