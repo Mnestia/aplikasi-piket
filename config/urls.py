@@ -20,6 +20,7 @@ urlpatterns = [
     path("dashboard/", operator.dashboard, name="dashboard"),
     path("jadwal/", operator.bulanan, name="jadwal_bulanan"),
     path("jadwal/buat/", operator.buat, name="buat_jadwal"),
+    path("jadwal/ketidakhadiran/tambah/", operator.catat_absen_draf, name="catat_absen_draf"),
     path("jadwal/shift/<int:pk>/ganti/<int:orang>/", operator_revisi.ganti, name="ganti_shift"),
     path("ketidakhadiran/<int:pk>/ganti/", operator_revisi.ganti, name="ganti_rentang"),
     path("jadwal/versi/<int:pk>/", operator.detail, name="detail_jadwal"),

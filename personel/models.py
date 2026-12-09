@@ -58,6 +58,9 @@ class Ketidakhadiran(models.Model):
     mulai = models.DateTimeField()
     selesai = models.DateTimeField(blank=True, null=True)
     keterangan = models.TextField(blank=True)
+    dibatalkan = models.BooleanField("Batalkan catatan ini", default=False,
+                                     help_text="Catatan yang dibatalkan tetap tersimpan dan tidak menghalangi penugasan.")
+    aksi_pencatatan = models.UUIDField(null=True, unique=True, editable=False)
     kode_demo = models.CharField(max_length=30, unique=True, null=True, editable=False)
 
     class Meta:
@@ -75,4 +78,4 @@ class Ketidakhadiran(models.Model):
         ]
 
     def beririsan(self, mulai, selesai):
-        return self.mulai < selesai and (self.selesai is None or self.selesai > mulai)
+        return not self.dibatalkan and self.mulai < selesai and (self.selesai is None or self.selesai > mulai)

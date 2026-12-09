@@ -7,6 +7,10 @@ from django.utils import timezone
 WIB = ZoneInfo("Asia/Jakarta")
 
 
+def periode_beririsan(mulai, selesai):
+    return Q(dibatalkan=False, mulai__lt=selesai) & (Q(selesai__isnull=True) | Q(selesai__gt=mulai))
+
+
 def tersedia_untuk_shift(personel, mulai, selesai):
     """Periksa seluruh interval [mulai, selesai). Kedua datetime wajib berzona waktu."""
     for batas in (mulai, selesai):
@@ -24,6 +28,4 @@ def tersedia_untuk_shift(personel, mulai, selesai):
 
     if hasattr(personel, "periode_absen"):
         return not any(a.beririsan(mulai, selesai) for a in personel.periode_absen)
-    return not personel.ketidakhadiran.filter(mulai__lt=selesai).filter(
-        Q(selesai__isnull=True) | Q(selesai__gt=mulai)
-    ).exists()
+    return not personel.ketidakhadiran.filter(periode_beririsan(mulai, selesai)).exists()

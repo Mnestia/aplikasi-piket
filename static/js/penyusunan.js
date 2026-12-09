@@ -1,6 +1,6 @@
 const formulir = document.getElementById("form-draf");
 if (formulir) {
-  const tombol = formulir.querySelector("button");
+  const tombol = formulir.querySelector('button[type="submit"]');
   const status = document.getElementById("proses-draf");
   const unggah = document.getElementById("unggah-histori");
   if (unggah) {

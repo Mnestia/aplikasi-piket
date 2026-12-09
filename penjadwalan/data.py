@@ -15,6 +15,11 @@ def kalender(bulan):
     return [bulan.replace(day=i) for i in range(1, monthrange(bulan.year, bulan.month)[1] + 1)]
 
 
+def rentang_shift_bulan(bulan):
+    jam = PengaturanPiket.objects.get(pk=1).jam_serah_terima
+    return datetime.combine(bulan, jam, WIB), datetime.combine(kalender(bulan)[-1] + HARI, jam, WIB)
+
+
 def identitas(pasangan):
     return tuple(sorted(pasangan))
 

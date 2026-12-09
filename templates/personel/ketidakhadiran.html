@@ -6,11 +6,11 @@
   <p>Waktu selesai menunjukkan saat personel kembali tersedia. Pilih periode untuk mengubah catatan atau mengisi waktu kembali dari BP.</p>
   <div class="tabel"><table><thead><tr><th>Personel</th><th>Jenis</th><th>Mulai (WIB)</th><th>Selesai (WIB)</th><th>Penugasan terdampak</th></tr></thead>
   <tbody>{% for entri in baris %}
-    <tr><td><a href="{% url 'ketidakhadiran_edit' entri.pk %}">{{ entri.personel }}</a></td><td>{{ entri.get_jenis_display }}</td>
+    <tr><td><a href="{% url 'ketidakhadiran_edit' entri.pk %}">{{ entri.personel }}</a></td><td>{{ entri.get_jenis_display }}{% if entri.dibatalkan %} · Dibatalkan{% endif %}</td>
     <td>{{ entri.mulai|date:"j M Y, H.i" }}</td><td>{% if entri.selesai %}{{ entri.selesai|date:"j M Y, H.i" }}{% else %}BP terbuka{% endif %}</td>
     <td>{% if entri.bentrok %}<div class="temuan"><strong>Peringatan jadwal resmi</strong><br>
       {% for tanggal, versi in entri.bentrok %}<a href="{% url 'detail_jadwal' versi %}#shift">{{ tanggal|date:"j M Y" }}</a>{% if not forloop.last %}, {% endif %}{% endfor %}</div>{% endif %}
-      {% if perms.penjadwalan.add_revisipetugas %}<a href="{% url 'ganti_rentang' entri.pk %}">Ganti Petugas</a>{% endif %}</td></tr>
+      {% if perms.penjadwalan.add_revisipetugas and not entri.dibatalkan %}<a href="{% url 'ganti_rentang' entri.pk %}">Ganti Petugas</a>{% endif %}</td></tr>
   {% empty %}<tr><td colspan="5">Belum ada periode ketidakhadiran.</td></tr>{% endfor %}</tbody></table></div>
 </div>
 {% endblock %}

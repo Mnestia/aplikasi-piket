@@ -7,7 +7,7 @@ from django.contrib.admin.views.decorators import staff_member_required
 from django.contrib.auth.decorators import permission_required
 from django.core import signing
 from django.db import OperationalError, transaction
-from django.http import HttpResponseBadRequest
+from django.http import HttpResponseBadRequest, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.utils import timezone
@@ -16,9 +16,10 @@ from django.views.decorators.http import require_GET, require_POST
 
 from laporan.models import CetakanJadwal, PengaturanDokumen
 from personel.ketersediaan import WIB
+from personel.models import Ketidakhadiran
 from .arsip import baca_versi, buat_versi, versi_bulan_lalu
-from .data import HARI
-from .forms import BulanForm, DrafForm, PengesahanForm
+from .data import HARI, rentang_shift_bulan
+from .forms import BulanForm, CatatanDrafForm, DrafForm, PengesahanForm, PilihanKetidakhadiran
 from .models import HariLibur, PengaturanPiket, VersiJadwal
 from .pengesahan import catat_pengesahan, masalah_operasional, rekam_pemeriksaan
 from .penggantian import sumber_revisi
@@ -63,7 +64,8 @@ def konteks_bulan(request, bulan, pilihan):
         "bulan": bulan, "pilihan": pilihan, "versi": versi, "riwayat": riwayat, "bulan_lalu": bulan - HARI,
         "sumber_resmi": resmi, "siap": bool(resmi or bulan_awal or draf_simulasi),
         "form": DrafForm(request.POST if request.method == "POST" else None, request.FILES or None,
-                         resmi=resmi, bulan_awal=bulan_awal, draf_simulasi=draf_simulasi, initial={"tindakan": tanda}),
+                         bulan=bulan, resmi=resmi, bulan_awal=bulan_awal, draf_simulasi=draf_simulasi, initial={"tindakan": tanda}),
+        "form_absen": CatatanDrafForm(),
         "periode_lain": VersiJadwal.objects.order_by("-periode").values_list("periode", flat=True).distinct(),
     }
 
@@ -75,6 +77,30 @@ def bulanan(request):
     if not pilihan.is_valid():
         return render(request, "jadwal/bulanan.html", {"pilihan": pilihan}, status=400)
     return render(request, "jadwal/bulanan.html", konteks_bulan(request, pilihan.cleaned_data["bulan"], pilihan))
+
+
+@staff_member_required
+@permission_required("penjadwalan.add_versijadwal", raise_exception=True)
+@require_POST
+def catat_absen_draf(request):
+    pilihan = BulanForm(request.POST)
+    if not pilihan.is_valid():
+        return JsonResponse({"pesan": "Bulan tujuan tidak valid. Buka kembali Jadwal Bulanan."}, status=400)
+    rentang = rentang_shift_bulan(pilihan.cleaned_data["bulan"])
+    form = CatatanDrafForm(request.POST)
+    if form.is_valid() and not form.instance.beririsan(*rentang):
+        form.add_error(None, "Periode ini tidak beririsan dengan shift bulan yang dipilih.")
+    if form.errors:
+        return JsonResponse({"kesalahan": form.errors.get_json_data()}, status=422)
+
+    nilai = {k: form.cleaned_data[k] for k in ("personel", "jenis", "mulai", "selesai", "sehari_penuh", "keterangan")}
+    entri = Ketidakhadiran.objects.filter(dibatalkan=False, **nilai).first()
+    if entri is None:
+        entri, _ = Ketidakhadiran.objects.get_or_create(aksi_pencatatan=form.cleaned_data["tindakan_absen"], defaults=nilai)
+    if not entri.beririsan(*rentang) or any(getattr(entri, k) != v for k, v in nilai.items()):
+        return JsonResponse({"pesan": "Catatan dari pengiriman ini sudah berubah. Tinjau di menu Ketidakhadiran."}, status=409)
+    return JsonResponse({"id": entri.pk, "label": PilihanKetidakhadiran.label_from_instance(entri),
+                         "tindakan_berikutnya": str(uuid4())})
 
 
 @staff_member_required
@@ -97,14 +123,12 @@ def buat(request):
             konteks = konteks_bulan(request, bulan, pilihan)
             form = konteks["form"]
             resmi = konteks["sumber_resmi"]
+            versi = konteks["versi"]
             if induk != (resmi.pk if resmi else None):
                 messages.info(request, "Histori resmi bulan sebelumnya berubah. Tinjau sumber terbaru sebelum membuat draf.")
-                return redirect_ke_bulan(bulan)
-            versi = konteks["versi"]
-            if terakhir != (versi[0].versi if versi else 0):
+            elif terakhir != (versi[0].versi if versi else 0):
                 messages.info(request, "Daftar versi bulan ini berubah. Tinjau versi terbaru sebelum membuat draf.")
-                return redirect_ke_bulan(bulan)
-            if form.is_valid():
+            elif form.is_valid():
                 data = form.cleaned_data
                 sumber = data.get("sumber", "resmi")
                 v = buat_versi(bulan, data["detik"], tanpa=sumber == "kosong", ringkasan=data.get("ringkasan"),
@@ -112,6 +136,9 @@ def buat(request):
                                versi_baru=terakhir > 0, aksi=aksi)
                 messages.success(request, f"Jadwal sah ditemukan. Draf v{v.versi} siap ditinjau.")
                 return redirect("detail_jadwal", pk=v.pk)
+            # Pertahankan isian operator saat menampilkan ulang formulir dengan sumber terkini.
+            form.data = form.data.copy()
+            form.data["tindakan"] = form.initial["tindakan"]
     except TidakAdaSolusi as exc:
         form.add_error(None, f"Terbukti tidak ada solusi. {exc}")
     except WaktuHabis as exc:

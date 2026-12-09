@@ -46,7 +46,8 @@ class KetidakhadiranForm(forms.ModelForm):
 
     class Meta:
         model = Ketidakhadiran
-        fields = ["personel", "jenis", "sehari_penuh", "tanggal_awal", "tanggal_akhir", "mulai", "selesai", "keterangan"]
+        fields = ["personel", "jenis", "sehari_penuh", "tanggal_awal", "tanggal_akhir", "mulai", "selesai",
+                  "keterangan", "dibatalkan"]
         widgets = {"keterangan": forms.Textarea(attrs={"rows": 3})}
         help_texts = {"sehari_penuh": "Pilih tanggal untuk sehari penuh atau gunakan waktu mulai dan selesai untuk sebagian hari."}
 
@@ -56,6 +57,8 @@ class KetidakhadiranForm(forms.ModelForm):
             self.initial["tanggal_awal"] = timezone.localtime(self.instance.mulai, WIB).date()
             if self.instance.sehari_penuh and self.instance.selesai:
                 self.initial["tanggal_akhir"] = timezone.localtime(self.instance.selesai, WIB).date() - timedelta(days=1)
+        else:
+            del self.fields["dibatalkan"]
 
     def clean(self):
         data = super().clean()

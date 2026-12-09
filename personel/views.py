@@ -15,7 +15,7 @@ from .models import Ketidakhadiran, Pangkat, Personel
 @staff_member_required
 def daftar_personel(request):
     acuan = timezone.now()
-    absen = Ketidakhadiran.objects.filter(personel=OuterRef("pk"), mulai__lte=acuan).filter(
+    absen = Ketidakhadiran.objects.filter(personel=OuterRef("pk"), mulai__lte=acuan, dibatalkan=False).filter(
         Q(selesai__isnull=True) | Q(selesai__gt=acuan)
     )
     baris = Personel.objects.select_related("pangkat").annotate(
