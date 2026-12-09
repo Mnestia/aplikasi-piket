@@ -2,6 +2,7 @@ from datetime import datetime, timedelta
 
 from django.contrib import messages
 from django.contrib.admin.views.decorators import staff_member_required
+from django.core.exceptions import PermissionDenied
 from django.db.models import Case, CharField, Exists, OuterRef, Q, Value, When
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
@@ -81,6 +82,10 @@ def cek_shift(request, personel):
 @staff_member_required
 def form_operator(request, form_class, tujuan, pk=None):
     model = form_class._meta.model
+    if model is Ketidakhadiran:
+        izin = "personel.add_ketidakhadiran" if pk is None else "personel.change_ketidakhadiran"
+        if not request.user.has_perm(izin):
+            raise PermissionDenied
     objek = get_object_or_404(model, pk=pk) if pk is not None else None
     form = form_class(request.POST if request.method == "POST" else None, instance=objek)
     if request.method == "POST" and form.is_valid():

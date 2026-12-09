@@ -67,6 +67,11 @@
     <h2>Rekap personel</h2><div class="tabel"><table><thead><tr><th>Personel</th><th>Tugas dasar</th><th>Tugas berlaku</th><th>Sabtu dasar</th><th>Sabtu aktual</th><th>Keterangan</th></tr></thead>
     <tbody>{% for b in beban %}<tr><td>{{ b.orang.nama_personel }}<small class="pangkat">{{ b.orang.nip_nrp }}</small></td><td>{{ b.dasar }}</td><td>{{ b.aktual }}</td>
       <td>{{ b.sabtu }}</td><td>{{ b.sabtu_aktual }}</td><td>{% if b.cadangan %}Cadangan pasangan dasar{% elif b.nonaktif %}Tanpa shift tersedia{% else %}Pasangan bulanan{% endif %}</td></tr>{% endfor %}</tbody></table></div>
+    {% if periode_tersimpan != None %}
+    <details><summary>Pengecualian saat penyusunan ({{ periode_tersimpan|length }})</summary><ul>
+      {% for a in periode_tersimpan %}<li>{{ a.nama }} · {{ a.jenis }} · {{ a.mulai|date:"j M Y, H.i" }} WIB sampai {% if a.selesai %}{{ a.selesai|date:"j M Y, H.i" }} WIB{% else %}BP terbuka{% endif %}</li>
+      {% empty %}<li>Tidak ada periode aktif saat versi ini disusun.</li>{% endfor %}
+    </ul></details>{% endif %}
     <details><summary>Pasangan dasar bulanan ({{ pasangan|length }})</summary><ul>{% for pa, anggota in pasangan %}
       <li>PA Jaga · {% include "jadwal/orang.html" with orang=pa %} Anggota · {% include "jadwal/orang.html" with orang=anggota %}</li>{% endfor %}</ul></details>
   </section>

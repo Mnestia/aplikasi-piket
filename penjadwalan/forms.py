@@ -2,13 +2,8 @@ import json
 from uuid import uuid4
 
 from django import forms
-from django.utils import timezone
-from django.utils.formats import date_format
 
 from personel.forms import KetidakhadiranForm
-from personel.ketersediaan import periode_beririsan, WIB
-from personel.models import Ketidakhadiran
-from .data import rentang_shift_bulan
 
 
 class BulanForm(forms.Form):
@@ -22,16 +17,6 @@ class BulanForm(forms.Form):
         return bulan
 
 
-class PilihanKetidakhadiran(forms.ModelMultipleChoiceField):
-    @staticmethod
-    def label_from_instance(entri):
-        def waktu(nilai):
-            return date_format(timezone.localtime(nilai, WIB), "j M Y, H.i") + " WIB"
-
-        akhir = waktu(entri.selesai) if entri.selesai else "BP terbuka"
-        return f"{entri.personel} · {entri.get_jenis_display()} · {waktu(entri.mulai)} sampai {akhir}"
-
-
 class CatatanDrafForm(KetidakhadiranForm):
     tindakan_absen = forms.UUIDField(initial=uuid4, widget=forms.HiddenInput)
 
@@ -41,14 +26,9 @@ class DrafForm(forms.Form):
     sumber = forms.ChoiceField(label="Sumber histori")
     berkas = forms.FileField(label="Ringkasan histori (.json)", required=False)
     detik = forms.FloatField(label="Batas pencarian (detik)", min_value=0.001, initial=20)
-    pengecualian = PilihanKetidakhadiran(label="Catatan ketidakhadiran", queryset=Ketidakhadiran.objects.none(),
-                                         required=False)
 
-    def __init__(self, *args, bulan, resmi, bulan_awal, draf_simulasi, **kwargs):
+    def __init__(self, *args, resmi, bulan_awal, draf_simulasi, **kwargs):
         super().__init__(*args, **kwargs)
-        self.fields["pengecualian"].queryset = Ketidakhadiran.objects.filter(
-            periode_beririsan(*rentang_shift_bulan(bulan))
-        ).select_related("personel").order_by("personel__nama", "mulai", "pk")
         if resmi:
             del self.fields["sumber"]
         else:

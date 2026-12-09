@@ -4,6 +4,7 @@ from secrets import token_urlsafe
 from tempfile import TemporaryDirectory
 
 from django.contrib.auth import get_user_model
+from django.contrib.auth.models import Permission
 from django.contrib.staticfiles import finders
 from django.test import Client, TestCase, override_settings
 from django.urls import reverse
@@ -37,6 +38,7 @@ class AksesOperatorTests(TestCase):
         self.assertContains(dashboard, reverse("admin:index"))
 
     def test_menu_menandai_halaman_dan_bagian_formulir(self):
+        self.staf.user_permissions.add(Permission.objects.get(codename="add_ketidakhadiran"))
         self.client.force_login(self.staf)
         for rute, menu in [
             ("dashboard", "dashboard"), ("jadwal_bulanan", "jadwal_bulanan"),

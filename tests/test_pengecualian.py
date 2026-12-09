@@ -2,11 +2,12 @@ from datetime import date, datetime, time
 from uuid import uuid4
 
 from django.contrib.auth import get_user_model
+from django.contrib.auth.models import Permission
 from django.test import Client, TestCase
 from django.urls import reverse
 
 from penjadwalan.data import Histori, Masukan
-from penjadwalan.models import PengaturanPiket
+from penjadwalan.models import PengaturanPiket, VersiJadwal
 from personel.ketersediaan import WIB, tersedia_untuk_shift
 from personel.models import Ketidakhadiran, Pangkat, Personel
 
@@ -16,7 +17,7 @@ class PengecualianDrafTests(TestCase):
     def setUpTestData(cls):
         cls.admin = get_user_model().objects.create_superuser("uji-pilihan")
         pangkat = Pangkat.objects.create(nama="Golongan uji", kelompok="PNS", tingkat=2)
-        cls.orang = Personel.objects.create(nama="Arga Contoh", nip_nrp="00001", pangkat=pangkat)
+        cls.orang = Personel.objects.create(nama="Andi Contoh", nip_nrp="00001", pangkat=pangkat)
         PengaturanPiket.objects.update(jam_serah_terima=time(7, 30))
 
     def setUp(self):
@@ -40,32 +41,34 @@ class PengecualianDrafTests(TestCase):
         catat("2027-02-01T07:30", None)
         bp = catat("2026-12-15T00:00", None)
         halaman = self.halaman()
-        bidang = halaman.context["form"].fields["pengecualian"]
-        self.assertEqual(list(bidang.queryset), [bp, lintas])
-        self.assertContains(halaman, bidang.label_from_instance(lintas))
+        daftar = halaman.context["daftar_absen"]
+        self.assertEqual([a["id"] for a in daftar], [bp.pk, lintas.pk])
+        self.assertContains(halaman, daftar[1]["label"])
         self.assertContains(halaman, "BP terbuka")
         data = {"tindakan": halaman.context["form"]["tindakan"].value(),
-                "detik": -1, "sumber": "kosong", "pengecualian": [bp.pk, lintas.pk]}
+                "detik": -1, "sumber": "kosong", "pengecualian": [a["tanda"] for a in daftar]}
         salah = self.client.post(reverse("buat_jadwal"), data)
         self.assertIn("detik", salah.context["form"].errors)
-        for entri in (bp, lintas):
-            self.assertContains(salah, f'<option value="{entri.pk}" selected>')
+        self.assertEqual(salah.context["daftar_absen"], daftar)
 
-    def test_simpan_ulang_dan_pembatalan_hanya_di_master(self):
+    def test_simpan_ulang_dan_batalkan_dari_draf(self):
         pertama = self.client.post(self.url, self.data)
         self.assertEqual(pertama.status_code, 200)
         pk = pertama.json()["id"]
         self.assertEqual(self.client.post(self.url, self.data).json()["id"], pk)
         self.assertEqual(Ketidakhadiran.objects.count(), 1)
-        self.assertContains(self.client.get(reverse("ketidakhadiran")), "Arga Contoh")
+        self.assertContains(self.client.get(reverse("ketidakhadiran")), "Andi Contoh")
         bulan = date(2027, 1, 1)
         daftar = Masukan.saat_ini(bulan, Histori()).tersedia
         for hari in (9, 10, 11, 12):
             self.assertNotIn(self.orang.pk, daftar[bulan.replace(day=hari)])
         self.assertIn(self.orang.pk, daftar[bulan.replace(day=13)])
-        self.client.post(reverse("ketidakhadiran_edit", args=[pk]), {**self.data, "dibatalkan": "on"})
+        url = reverse("batalkan_absen_draf", args=[pk])
+        tinjauan = {"bulan": "2027-01", "tanda": self.halaman().context["daftar_absen"][0]["tanda"]}
+        for _ in range(2):
+            self.assertEqual(self.client.post(url, tinjauan).status_code, 200)
         self.assertTrue(Ketidakhadiran.objects.get(pk=pk).dibatalkan)
-        self.assertFalse(self.halaman().context["form"].fields["pengecualian"].queryset.exists())
+        self.assertEqual(self.halaman().context["daftar_absen"], [])
         self.assertIn(self.orang.pk, Masukan.saat_ini(bulan, Histori()).tersedia[bulan.replace(day=9)])
         self.assertTrue(tersedia_untuk_shift(self.orang, datetime(2027, 1, 9, 8, tzinfo=WIB),
                                              datetime(2027, 1, 10, 8, tzinfo=WIB)))
@@ -88,3 +91,57 @@ class PengecualianDrafTests(TestCase):
         self.assertEqual(ketat.post(self.url, data).status_code, 403)
         self.client.force_login(get_user_model().objects.create_user("pembaca", is_staff=True))
         self.assertEqual(self.client.post(self.url, data).status_code, 403)
+
+    def test_batal_lintas_bulan_dan_periode_lain(self):
+        pertama = self.client.post(self.url, {**self.data, "jenis": "bp", "selesai": ""}).json()["id"]
+        kedua = self.client.post(self.url, {**self.data, "tindakan_absen": uuid4(), "jenis": "cuti",
+                                  "mulai": "2027-02-03T06:00", "selesai": "2027-02-05T12:00", "bulan": "2027-02"}).json()["id"]
+        url = reverse("batalkan_absen_draf", args=[pertama])
+        data = {"bulan": "2027-01", "tanda": self.halaman().context["daftar_absen"][0]["tanda"]}
+        self.assertEqual(self.client.get(url).status_code, 405)
+        self.assertEqual(self.client.post(url, {**data, "tanda": "lama"}).status_code, 409)
+        ketat = Client(enforce_csrf_checks=True)
+        ketat.force_login(self.admin)
+        self.assertEqual(ketat.post(url, data).status_code, 403)
+        hasil = self.client.post(url, data).json()
+        self.assertIn("masih berhalangan", hasil["pesan"])
+        self.assertIn("Cuti", hasil["pesan"])
+        februari = date(2027, 2, 1)
+        daftar = Masukan.saat_ini(februari, Histori()).tersedia
+        self.assertIn(self.orang.pk, daftar[februari])
+        self.assertNotIn(self.orang.pk, daftar[februari.replace(day=2)])
+        self.assertIn(self.orang.pk, daftar[februari.replace(day=6)])
+        lain = self.client.get(reverse("jadwal_bulanan"), {"bulan": "2027-02"})
+        self.assertEqual([a["id"] for a in lain.context["daftar_absen"]], [kedua])
+
+    def test_perubahan_tab_lain_dan_manipulasi_pilihan(self):
+        pk = self.client.post(self.url, self.data).json()["id"]
+        halaman = self.halaman()
+        data = {"tindakan": halaman.context["form"]["tindakan"].value(), "sumber": "kosong", "detik": 12}
+        tanda = halaman.context["daftar_absen"][0]["tanda"]
+        buat = reverse("buat_jadwal")
+        self.assertContains(self.client.post(buat, data), "Daftar pengecualian berubah")
+        self.client.post(reverse("ketidakhadiran_edit", args=[pk]), {**self.data, "selesai": "2027-01-15T07:30"})
+        hasil = self.client.post(buat, {**data, "pengecualian": [tanda]})
+        self.assertContains(hasil, "Daftar pengecualian berubah")
+        self.assertContains(hasil, "15 Jan")
+        self.assertFalse(VersiJadwal.objects.exists())
+        usang = self.client.post(reverse("batalkan_absen_draf", args=[pk]), {"bulan": "2027-01", "tanda": tanda})
+        self.assertEqual(usang.status_code, 409)
+        self.assertFalse(Ketidakhadiran.objects.get(pk=pk).dibatalkan)
+
+    def test_izin_baca_izin_draf_dan_izin_pembatalan(self):
+        pk = self.client.post(self.url, self.data).json()["id"]
+        pembaca = get_user_model().objects.create_user("baca", is_staff=True)
+        self.client.force_login(pembaca)
+        halaman = self.halaman()
+        self.assertContains(halaman, "Andi Contoh")
+        self.assertNotContains(halaman, 'class="batalkan-absen"')
+        self.assertNotContains(halaman, 'id="tambah-absen"')
+        pembaca.user_permissions.add(Permission.objects.get(codename="add_versijadwal"))
+        data = {"bulan": "2027-01", "tanda": halaman.context["daftar_absen"][0]["tanda"]}
+        url = reverse("batalkan_absen_draf", args=[pk])
+        self.assertEqual(self.client.post(url, data).status_code, 403)
+        self.assertEqual(self.client.post(reverse("ketidakhadiran_edit", args=[pk]), {**self.data, "dibatalkan":"on"}).status_code, 403)
+        pembaca.user_permissions.add(Permission.objects.get(codename="change_ketidakhadiran"))
+        self.assertEqual(self.client.post(url, data).status_code, 200)

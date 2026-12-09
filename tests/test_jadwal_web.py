@@ -44,7 +44,8 @@ class JadwalWebTests(TestCase):
 
     def formulir(self, bulan):
         halaman = self.client.get(reverse("jadwal_bulanan"), {"bulan": bulan})
-        return {"tindakan": halaman.context["form"]["tindakan"].value(), "detik": 18}
+        return {"tindakan": halaman.context["form"]["tindakan"].value(), "detik": 18,
+                "pengecualian": [a["tanda"] for a in halaman.context["daftar_absen"]]}
 
     def dashboard_pada(self, jam, menit):
         with patch("penjadwalan.operator.now", return_value=datetime(2027, 2, 1, jam, menit, tzinfo=WIB)):
@@ -152,6 +153,23 @@ class JadwalWebTests(TestCase):
                          ("pa", s.berlaku_pa_id), ("anggota", s.berlaku_anggota_id)]:
             self.assertEqual(kamis[label], self.feb.personel[str(i)])
         self.assertEqual(sum(b["aktual"] for b in hasil.context["beban"]), 56)
+
+    def test_snapshot_pengecualian_tetap_setelah_cuti_kamis_dibatalkan(self):
+        sabtu = self.jan.shift.get(tanggal=date(2027, 1, 30))
+        cuti = Ketidakhadiran.objects.get(personel_id=sabtu.dasar_pa_id, mulai__year=2027, jenis="cuti")
+        halaman = self.client.get(reverse("jadwal_bulanan"), {"bulan": "2027-02"})
+        tanda = next(a["tanda"] for a in halaman.context["daftar_absen"] if a["id"] == cuti.pk)
+        self.client.post(reverse("batalkan_absen_draf", args=[cuti.pk]), {"tanda": tanda, "bulan": "2027-02"})
+        cuti.refresh_from_db()
+        self.assertTrue(cuti.dibatalkan)
+        versi = VersiJadwal.objects.get(pk=self.feb.pk)
+        self.assertIn(cuti.snapshot(), versi.personel[str(cuti.personel_id)]["ketidakhadiran"])
+        shift = versi.shift.get(tanggal=date(2027, 2, 4))
+        self.assertEqual(shift.dasar_pa_id, cuti.personel_id)
+        self.assertNotIn(cuti.personel_id, (shift.berlaku_pa_id, shift.berlaku_anggota_id))
+        detail = self.client.get(reverse("detail_jadwal", args=[versi.pk]))
+        self.assertContains(detail, "Pengecualian saat penyusunan")
+        self.assertContains(detail, "5 Feb 2027, 06.00")
 
     def test_impor_json_dari_formulir_bulan_awal(self):
         kode = {int(i): p["nip_nrp"] for i, p in self.jan.personel.items()}

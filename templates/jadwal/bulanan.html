@@ -3,10 +3,8 @@
 {% block judul %}Jadwal Bulanan | Piket Kantor{% endblock %}
 {% block skrip %}
   <script defer src="{% aset 'js/penyusunan.js' %}"></script>
-  {% if siap and perms.penjadwalan.add_versijadwal %}
-    <script defer src="{% aset 'js/periode.js' %}"></script>
-    <script defer src="{% aset 'js/pengecualian.js' %}"></script>
-  {% endif %}
+  {% if bulan and perms.personel.add_ketidakhadiran %}<script defer src="{% aset 'js/periode.js' %}"></script>{% endif %}
+  {% if bulan %}<script defer src="{% aset 'js/pengecualian.js' %}"></script>{% endif %}
 {% endblock %}
 {% block isi %}
 <div class="lebar ruang">
@@ -40,26 +38,41 @@
       {% if form.sumber %}<div class="bidang">{{ form.sumber.as_field_group }}</div>{% endif %}
       {% if form.berkas %}<div class="bidang" id="unggah-histori">{{ form.berkas.as_field_group }}</div>{% endif %}
       <div class="bidang">{{ form.detik.as_field_group }}</div>
+    {% endif %}
       <fieldset class="pengecualian">
         <legend>Personel yang dikecualikan</legend>
-        <p>Semua ketidakhadiran tersimpan diperiksa sesuai periodenya. Tombol × menghapus pilihan dari daftar ini. Untuk mengubah atau membatalkan catatan, buka <a href="{% url 'ketidakhadiran' %}" target="_blank" rel="noopener">Ketidakhadiran (tab baru)</a>.</p>
-        {{ form.pengecualian.errors }}
-        <div id="pilihan-asli">{{ form.pengecualian.label_tag }}{{ form.pengecualian }}</div>
+        <p>Semua periode aktif di bawah ini berlaku pada shift yang beririsan.</p>
+        <div id="daftar-absen">{% include "jadwal/daftar_pengecualian.html" %}</div>
         <div id="pemilih-absen" hidden>
-          <ul id="absen-terpilih" aria-label="Catatan yang dipilih"></ul>
-          <p id="pilihan-kosong">Belum ada catatan yang dipilih.</p>
           <details id="dropdown-absen"><summary>Pilih catatan ketidakhadiran</summary>
             <div class="bidang"><label for="cari-absen">Cari nama, jenis, atau periode</label>
               <input id="cari-absen" type="search" autocomplete="off"></div>
             <div id="hasil-absen" aria-label="Hasil pencarian"></div>
           </details>
-          <button type="button" id="tambah-absen" class="tombol">Tambah ketidakhadiran</button>
+          {% if perms.personel.add_ketidakhadiran %}<button type="button" id="tambah-absen" class="tombol">Tambah ketidakhadiran</button>{% endif %}
           <span id="status-absen" role="status"></span>
         </div>
       </fieldset>
+    {% if perms.penjadwalan.add_versijadwal and siap %}
       <button type="submit" class="tombol">{% if versi %}Buat versi draf baru{% else %}Buat Draf{% endif %}</button>
       <span id="proses-draf" role="status"></span>
     </form>
+    {% elif not perms.penjadwalan.add_versijadwal %}<p>Akun ini memiliki akses baca untuk penyusunan jadwal.</p>{% endif %}
+    {% if perms.personel.change_ketidakhadiran %}
+    <dialog id="dialog-batalkan" aria-labelledby="judul-batalkan">
+      <h2 id="judul-batalkan">Batalkan pengecualian?</h2>
+      <p id="periode-batal"></p>
+      <p>Catatan Ketidakhadiran ini akan dibatalkan untuk seluruh periodenya, termasuk di bulan lain. Pemeriksaan ketersediaan berikutnya akan memakai perubahan ini.</p>
+      <a id="edit-periode" target="_blank" rel="noopener">Edit sebagian tanggal di tab baru</a>
+      <form id="form-batalkan" method="post">
+        {% csrf_token %}<input type="hidden" name="bulan" value="{{ bulan|date:'Y-m' }}"><input type="hidden" name="tanda">
+        <p class="errorlist" role="alert" tabindex="-1"></p>
+        <button type="button" class="kembali" autofocus>Kembali</button>
+        <button class="tombol" type="submit">Batalkan pengecualian</button>
+      </form>
+    </dialog>
+    {% endif %}
+    {% if perms.personel.add_ketidakhadiran %}
     <dialog id="dialog-absen" aria-labelledby="judul-absen">
       <h2 id="judul-absen">Tambah ketidakhadiran</h2>
       <form id="form-absen" method="post" action="{% url 'catat_absen_draf' %}">
@@ -67,10 +80,10 @@
         <div class="errorlist" id="galat-absen" role="alert" tabindex="-1"></div>
         {% include "personel/bidang_form.html" with form=form_absen %}
         <button class="tombol" type="submit">Simpan dan pilih</button>
-        <button type="button" id="tutup-absen">Batal</button>
+        <button type="button" class="kembali">Kembali</button>
       </form>
     </dialog>
-    {% elif not perms.penjadwalan.add_versijadwal %}<p>Akun ini memiliki akses baca untuk penyusunan jadwal.</p>{% endif %}
+    {% endif %}
   </section>
   {% endif %}
 </div>

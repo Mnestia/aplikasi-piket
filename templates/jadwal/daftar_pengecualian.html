@@ -1,0 +1,11 @@
+<ul id="absen-terpilih" aria-label="Pengecualian aktif">
+  {% for a in daftar_absen %}
+    <li id="catatan-{{ a.id }}" data-label="{{ a.label }}" tabindex="-1">
+      <span>{{ a.label }}</span><input type="hidden" name="pengecualian" value="{{ a.tanda }}">
+      {% if perms.personel.change_ketidakhadiran %}
+        <a href="{% url 'ketidakhadiran_edit' a.id %}" target="_blank" rel="noopener">Edit periode</a>
+        <button type="button" class="batalkan-absen" data-url="{% url 'batalkan_absen_draf' a.id %}" aria-label="Batalkan pengecualian {{ a.label }}">×</button>
+      {% endif %}
+    </li>
+  {% empty %}<li>Belum ada ketidakhadiran aktif pada shift bulan ini.</li>{% endfor %}
+</ul>

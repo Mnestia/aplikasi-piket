@@ -1,11 +1,10 @@
 from calendar import monthrange
+from collections import defaultdict
 from dataclasses import dataclass, field
 from datetime import date, datetime, time, timedelta
 
-from django.db.models import Prefetch
-
-from personel.ketersediaan import WIB, tersedia_untuk_shift
-from personel.models import Personel
+from personel.ketersediaan import WIB, periode_beririsan, tersedia_untuk_shift
+from personel.models import Ketidakhadiran, Personel
 from .models import PengaturanPiket
 
 HARI = timedelta(days=1)
@@ -18,6 +17,11 @@ def kalender(bulan):
 def rentang_shift_bulan(bulan):
     jam = PengaturanPiket.objects.get(pk=1).jam_serah_terima
     return datetime.combine(bulan, jam, WIB), datetime.combine(kalender(bulan)[-1] + HARI, jam, WIB)
+
+
+def catatan_aktif_bulan(bulan):
+    return Ketidakhadiran.objects.filter(periode_beririsan(*rentang_shift_bulan(bulan))).select_related(
+        "personel").order_by("personel__nama", "mulai", "pk")
 
 
 def identitas(pasangan):
@@ -103,11 +107,19 @@ class Masukan:
         return tuple(sorted(pasangan, key=lambda i: self.orang[i]["tingkat"], reverse=True))
 
     @classmethod
-    def saat_ini(cls, bulan, histori):
+    def saat_ini(cls, bulan, histori, *, catatan_aktif=None):
         jam = PengaturanPiket.objects.get(pk=1).jam_serah_terima
-        daftar = Personel.objects.select_related("pangkat").prefetch_related(
-            Prefetch("ketidakhadiran", to_attr="periode_absen")).order_by("pk")
-        orang = {p.pk: {"nama_personel": p.nama, "nip_nrp": p.nip_nrp, **p.pangkat.snapshot()} for p in daftar}
+        per_orang = defaultdict(list)
+        if catatan_aktif is None:
+            catatan_aktif = catatan_aktif_bulan(bulan)
+        for entri in catatan_aktif:
+            per_orang[entri.personel_id].append(entri)
+        daftar = list(Personel.objects.select_related("pangkat").order_by("pk"))
+        orang = {}
+        for p in daftar:
+            p.periode_absen = per_orang[p.pk]
+            orang[p.pk] = {"nama_personel": p.nama, "nip_nrp": p.nip_nrp, **p.pangkat.snapshot(),
+                           "ketidakhadiran": [a.snapshot() for a in p.periode_absen]}
         tersedia = {}
         for d in kalender(bulan):
             mulai = datetime.combine(d, jam, WIB)

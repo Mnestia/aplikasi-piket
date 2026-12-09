@@ -205,8 +205,10 @@ button { cursor: pointer; }
 #hasil-absen { max-height: 15rem; overflow: auto; }
 #hasil-absen button { display: block; width: 100%; text-align: left; padding: .6rem; background: white; color: inherit; border: 1px solid #bdcdc3; }
 #hasil-absen button:is(:hover, :focus-visible) { background: #edf3ee; }
-#dialog-absen { width: min(34rem, 94vw); max-height: 85vh; overflow: auto; padding: 1.25rem; border: 1px solid #758b82; border-radius: .4rem; color: inherit; }
-#dialog-absen::backdrop { background: rgb(22 42 34 / .45); }
+#absen-terpilih li span { flex: 1; }
+#absen-terpilih li a { flex: none; }
+:is(#dialog-absen, #dialog-batalkan) { width: min(34rem, 94vw); max-height: 85vh; overflow: auto; padding: 1.25rem; border: 1px solid #758b82; border-radius: .4rem; color: inherit; }
+:is(#dialog-absen, #dialog-batalkan)::backdrop { background: rgb(22 42 34 / .45); }
 .bidang { margin-block: 1rem; }
 .bidang small { display: block; color: #465c53; margin-top: .25rem; }
 .bidang :is(input:not([type="checkbox"]), select, textarea) { width: 100%; }

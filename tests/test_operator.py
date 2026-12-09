@@ -2,6 +2,7 @@ from datetime import date, time
 from unittest.mock import patch
 
 from django.contrib.auth import get_user_model
+from django.contrib.auth.models import Permission
 from django.test import Client, TestCase
 from django.urls import reverse
 
@@ -37,6 +38,7 @@ class OperatorTests(TestCase):
         self.assertEqual(client.post(reverse("pangkat_tambah"), {}).status_code, 403)
 
     def test_alur_personel_bp_dan_cek_shift(self):
+        self.admin.user_permissions.add(*Permission.objects.filter(codename__in=["add_ketidakhadiran", "change_ketidakhadiran"]))
         self.client.force_login(self.admin)
         self.assertRedirects(self.client.post(reverse("personel_tambah"), {
             "nama": "Contoh Uji", "nip_nrp": "000123", "pangkat": self.pangkat.pk,

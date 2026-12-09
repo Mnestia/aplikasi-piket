@@ -54,7 +54,8 @@ def versi_bulan_lalu(bulan):
 
 
 @transaction.atomic
-def buat_versi(bulan, detik, *, tanpa=False, ringkasan=None, versi_baru=False, histori_draf=None, aksi=None):
+def buat_versi(bulan, detik, *, tanpa=False, ringkasan=None, versi_baru=False, histori_draf=None, aksi=None,
+               catatan_aktif=None):
     if bulan.day != 1:
         raise ValueError("Gunakan tanggal pertama sebagai identitas periode bulanan.")
     if tanpa and ringkasan is not None:
@@ -87,7 +88,7 @@ def buat_versi(bulan, detik, *, tanpa=False, ringkasan=None, versi_baru=False, h
     else:
         raise ValueError("Pilih --tanpa-histori atau --histori FILE untuk periode pertama.")
 
-    data = Masukan.saat_ini(bulan, histori)
+    data = Masukan.saat_ini(bulan, histori, catatan_aktif=catatan_aktif)
     rencana = susun(data, detik)
     pastikan_sah(data, rencana)
     for d, pasangan in rencana.berlaku.items():

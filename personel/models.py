@@ -1,6 +1,8 @@
 from django.db import models
 from django.db.models import F, Q
 
+from .ketersediaan import WIB
+
 
 class Pangkat(models.Model):
     class Kelompok(models.TextChoices):
@@ -79,3 +81,8 @@ class Ketidakhadiran(models.Model):
 
     def beririsan(self, mulai, selesai):
         return not self.dibatalkan and self.mulai < selesai and (self.selesai is None or self.selesai > mulai)
+
+    def snapshot(self):
+        return {"id": self.pk, "jenis": self.get_jenis_display(), "mulai": self.mulai.astimezone(WIB).isoformat(),
+                "selesai": self.selesai.astimezone(WIB).isoformat() if self.selesai else None,
+                "sehari_penuh": self.sehari_penuh, "keterangan": self.keterangan}

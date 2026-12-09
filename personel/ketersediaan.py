@@ -8,7 +8,8 @@ WIB = ZoneInfo("Asia/Jakarta")
 
 
 def periode_beririsan(mulai, selesai):
-    return Q(dibatalkan=False, mulai__lt=selesai) & (Q(selesai__isnull=True) | Q(selesai__gt=mulai))
+    aktif = Q(dibatalkan=False) & (Q(selesai__isnull=True) | Q(selesai__gt=mulai))
+    return aktif if selesai is None else aktif & Q(mulai__lt=selesai)
 
 
 def tersedia_untuk_shift(personel, mulai, selesai):

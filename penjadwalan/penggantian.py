@@ -53,7 +53,7 @@ class BulanRevisi:
             raise ValueError("Jam serah terima berubah. Susun draf bulanan dengan jam terbaru.")
         self.data.tersedia = self.kini.tersedia
         for i, orang in self.kini.orang.items():
-            self.data.orang.setdefault(i, orang)
+            self.data.orang.setdefault(i, orang)["ketidakhadiran"] = orang["ketidakhadiran"]
         self.beban = Counter(i for pasangan in self.rencana.berlaku.values() for i in pasangan)
 
     def penugasan(self, shift, keluar):
