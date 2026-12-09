@@ -36,4 +36,6 @@ Admin staf memerlukan izin Django `penjadwalan.add_revisipetugas` untuk membuat 
 
 Di detail versi, gunakan **Unduh PDF Draf** atau **Unduh PDF Resmi**. Nama berkas memuat bulan, nomor versi, dan edisi. PDF resmi baru disimpan di database pada saat pengesahan, termasuk kop, identitas pejabat, dan petugas berlaku pada versi itu. PDF draf disimpan pada unduhan pertama. Dari daftar versi, buka kembali versi yang sama untuk memperoleh salinan identik setelah revisi disahkan. Cadangan database mencakup arsip ini.
 
+Lima kolom pada PDF resmi baru memuat nomor, nama, pangkat/golongan dan NRP/NIP, jabatan piket, serta tanggal piket. Dalam setiap shift, PA Jaga tercetak di atas Anggota. Alasan penggantian dapat dilihat di kolom Keterangan pada PDF draf dan di riwayat penggantian pada halaman detail versi.
+
 PDF resmi yang pernah diunduh pada Tahap 5 tetap tersedia dalam format asal. Untuk pengesahan lama yang belum memiliki PDF tersimpan, aplikasi mencetak data yang tercatat pada versi dan pengesahan itu. Kolom kop serta identitas pejabat yang belum direkam saat itu dibiarkan kosong. Draf Tahap 5 yang sudah diarsipkan memiliki tautan tersendiri di detail versi.

@@ -158,6 +158,8 @@ class PenggantianTests(TestCase):
         draf = self.pdf(v, "draf")
         self.assertIn(b"BELUM DISAHKAN", draf.content)
         self.assertIn(b"Revisi menunggu pengesahan", draf.content)
+        self.assertIn(b"Keterangan", draf.content)
+        self.assertIn(b"Dinas luar", draf.content)
         self.assertEqual(self.pdf(v, "disahkan").status_code, 404)
         PengaturanDokumen.objects.update(kop="Kop simulasi awal", nama_pejabat="Pejabat Contoh",
             pangkat_pejabat="Golongan uji", identitas_pejabat="0009911", keterangan="Lampiran uji")
@@ -170,6 +172,10 @@ class PenggantianTests(TestCase):
         self.client.post(sahkan, form)
         resmi = self.pdf(v, "disahkan")
         self.assertEqual(resmi.content, arsip)
+        self.assertNotIn(b"Keterangan", resmi.content)
+        self.assertNotIn(b"Dinas luar", resmi.content)
+        self.assertEqual(resmi.content.count(b"(PA Jaga)"), 31)
+        self.assertEqual(resmi.content.count(b"(Anggota)"), 31)
         self.assertIn("v2-disahkan.pdf", resmi["Content-Disposition"])
         for kalimat in (b"Kop simulasi awal", b"Pejabat Contoh", b"Golongan uji", b"0009911", b"Lampiran uji",
                         b"SIM/007", b"18 Januari 2027", b"Budi", b"Daftar Petugas Piket Kantor"):

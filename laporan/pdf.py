@@ -30,8 +30,15 @@ def teks(nilai, gaya=ISI):
     return Paragraph("<br/>".join(escape(s) for s in nilai.splitlines() if s.strip()), gaya)
 
 
-def tabel_shift(versi, pengaturan, pejabat, lebar):
-    kepala = ("Nomor", "Nama", "Pangkat/Golongan\ndan NRP/NIP", "Jabatan\nPiket", "Tanggal Piket", "Keterangan")
+def tabel_shift(versi, pengaturan, pejabat, lebar, *, draf):
+    kepala = ["Nomor", "Nama", "Pangkat/Golongan\ndan NRP/NIP", "Jabatan\nPiket", "Tanggal Piket"]
+    if draf:
+        kepala.append("Keterangan")
+        proporsi = (.075, .255, .20, .105, .23, .135)
+        kolom_per_shift = (0, 4, 5)
+    else:
+        proporsi = (.075, .315, .215, .115, .28)
+        kolom_per_shift = (0, 4)
     baris = [[teks(k, KOLOM) for k in kepala]]
     gaya = [
         ("VALIGN", (0, 0), (-1, -1), "MIDDLE"),
@@ -47,8 +54,11 @@ def tabel_shift(versi, pengaturan, pejabat, lebar):
         for peran, i in (("PA Jaga", s.berlaku_pa_id), ("Anggota", s.berlaku_anggota_id)):
             p = orang[str(i)]
             identitas = f"{p['nama']}\n{'NIP' if p['kelompok'] == 'PNS' else 'NRP'} {p['nip_nrp']}"
-            baris.append([str(nomor), teks(p["nama_personel"]), teks(identitas), teks(peran), teks(tanggal), teks(s.alasan)])
-        for kolom in (0, 4, 5):
+            petugas = [str(nomor), teks(p["nama_personel"]), teks(identitas), teks(peran), teks(tanggal)]
+            if draf:
+                petugas.append(teks(s.alasan))
+            baris.append(petugas)
+        for kolom in kolom_per_shift:
             gaya.append(("SPAN", (kolom, awal), (kolom, awal + 1)))
         gaya.append(("NOSPLIT", (0, awal), (-1, awal + 1)))
     gaya.append(("GRID", (0, 0), (-1, len(baris) - 1), .35, GARIS))
@@ -59,10 +69,12 @@ def tabel_shift(versi, pengaturan, pejabat, lebar):
         for nilai in (pengaturan.nama_pejabat, pengaturan.pangkat_pejabat, pengaturan.identitas_pejabat):
             if nilai:
                 tanda_tangan.append(teks(nilai, TENGAH))
-    baris.append(["", "", "", tanda_tangan, "", ""])
+    blok_pejabat = [""] * len(kepala)
+    blok_pejabat[3] = tanda_tangan
+    baris.append(blok_pejabat)
     gaya.extend([("SPAN", (3, -1), (-1, -1)), ("TOPPADDING", (0, -1), (-1, -1), 16),
                  ("NOSPLIT", (0, max(1, len(baris) - 3)), (-1, -1))])
-    return Table(baris, colWidths=[lebar * f for f in (.075, .255, .20, .105, .23, .135)],
+    return Table(baris, colWidths=[lebar * f for f in proporsi],
                  repeatRows=1, style=TableStyle(gaya))
 
 
@@ -102,7 +114,7 @@ def render_pdf(versi, pengaturan, pengesahan=None):
     halaman.append(teks(f"Serah terima pukul {versi.jam:%H.%M} WIB pada tanggal mulai dan selesai."))
     halaman.append(Spacer(1, 2.5*mm))
     pejabat = pengesahan.pejabat if pengesahan else pengaturan.pejabat_pengesah
-    halaman.append(tabel_shift(versi, pengaturan, pejabat, doc.width - 12))
+    halaman.append(tabel_shift(versi, pengaturan, pejabat, doc.width - 12, draf=pengesahan is None))
 
     def kaki(canvas, dokumen):
         canvas.setFont("Helvetica", 8)
