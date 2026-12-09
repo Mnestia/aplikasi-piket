@@ -89,6 +89,31 @@ class PenggantianTests(TestCase):
     def pdf(self, v, edisi):
         return self.client.get(reverse("pdf_jadwal", args=[v.pk, edisi]))
 
+    def test_histori_formulir_saat_revisi_sabtu_disahkan(self):
+        url = self.satu(self.jan, SABTU)
+        revisi = self.client.post(url, {"konfirmasi": self.alur(url)}, follow=True).context["v"]
+        halaman = self.client.get(reverse("jadwal_bulanan"), {"bulan": "2027-02"})
+        self.assertContains(halaman, "Histori: Januari 2027 · versi resmi 1")
+        self.assertNotContains(halaman, 'type="file"')
+        tindakan_lama = halaman.context["form"]["tindakan"].value()
+        rekam_pemeriksaan(revisi)
+        catat_pengesahan(revisi.pk, self.admin, SABTU, "UJI/REV")
+
+        buat = reverse("buat_jadwal")
+        tinjau = self.client.post(buat, {"tindakan": tindakan_lama, "detik": 18}, follow=True)
+        self.assertContains(tinjau, "Tinjau sumber terbaru")
+        self.assertContains(tinjau, "Histori: Januari 2027 · versi resmi 2")
+        self.assertEqual(VersiJadwal.objects.filter(periode=self.feb.periode).count(), 1)
+        tindakan = tinjau.context["form"]["tindakan"].value()
+        with patch("penjadwalan.arsip.susun", return_value=baca_versi(self.feb)[1]):
+            hasil = self.client.post(buat, {"tindakan": tindakan, "detik": 18}, follow=True)
+        baru = hasil.context["v"]
+        self.assertEqual(baru.sebelumnya_id, revisi.pk)
+        data, rencana = baca_versi(baru)
+        self.assertEqual(data.histori.lintas[KAMIS], (self.andi.pk, self.rekan.pk))
+        self.assertEqual(rencana.dasar[KAMIS], data.histori.lintas[KAMIS])
+        self.assertNotIn(self.budi.pk, data.histori.dasar[SABTU])
+
     def test_budi_ganti_andi_sabtu_peran_terbalik_dan_pdf_lama(self):
         pdf = self.pdf(self.jan, "disahkan").content
         self.assertTrue(pdf.startswith(b"%PDF-"))

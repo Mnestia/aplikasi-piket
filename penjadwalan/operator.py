@@ -53,14 +53,17 @@ def dashboard(request):
 
 def konteks_bulan(request, bulan, pilihan):
     versi = list(VersiJadwal.objects.filter(periode=bulan).order_by("-versi"))
-    riwayat = list(versi_bulan_lalu(bulan))
-    resmi = next((v for v in riwayat if v.status == "resmi"), None)
+    riwayat = versi_bulan_lalu(bulan)
+    resmi = riwayat.filter(status="resmi").first()
+    bulan_awal = not resmi and not riwayat.exists()
+    draf_simulasi = riwayat.filter(status="draf", revisi__isnull=True) if settings.MODE_SIMULASI and not resmi else ()
     tanda = signing.dumps([str(uuid4()), request.user.pk, bulan.isoformat(), versi[0].versi if versi else 0,
                            resmi.pk if resmi else None], salt=SALT)
     return {
         "bulan": bulan, "pilihan": pilihan, "versi": versi, "riwayat": riwayat, "bulan_lalu": bulan - HARI,
-        "sumber_resmi": resmi, "siap": bool(resmi or not riwayat or settings.MODE_SIMULASI),
-        "form": DrafForm(riwayat=riwayat, initial={"tindakan": tanda}),
+        "sumber_resmi": resmi, "siap": bool(resmi or bulan_awal or draf_simulasi),
+        "form": DrafForm(request.POST if request.method == "POST" else None, request.FILES or None,
+                         resmi=resmi, bulan_awal=bulan_awal, draf_simulasi=draf_simulasi, initial={"tindakan": tanda}),
         "periode_lain": VersiJadwal.objects.order_by("-periode").values_list("periode", flat=True).distinct(),
     }
 
@@ -86,21 +89,24 @@ def buat(request):
         return HttpResponseBadRequest("Formulir penyusunan tidak valid. Buka kembali Jadwal Bulanan.")
     bulan = datetime.fromisoformat(tanggal).date()
     pilihan = BulanForm(initial={"bulan": bulan})
-    konteks = konteks_bulan(request, bulan, pilihan)
-    form = DrafForm(request.POST, request.FILES, riwayat=konteks["riwayat"])
     try:
         with transaction.atomic():
             sudah = VersiJadwal.objects.filter(aksi_pembuatan=aksi).first()
             if sudah:
                 return redirect("detail_jadwal", pk=sudah.pk)
-            terbaru = VersiJadwal.objects.filter(periode=bulan).order_by("-versi").first()
-            resmi = versi_bulan_lalu(bulan).filter(status="resmi").first()
-            if terakhir != (terbaru.versi if terbaru else 0) or induk != (resmi.pk if resmi else None):
-                messages.info(request, "Daftar versi berubah. Tinjau versi dan histori terbaru sebelum menyusun.")
+            konteks = konteks_bulan(request, bulan, pilihan)
+            form = konteks["form"]
+            resmi = konteks["sumber_resmi"]
+            if induk != (resmi.pk if resmi else None):
+                messages.info(request, "Histori resmi bulan sebelumnya berubah. Tinjau sumber terbaru sebelum membuat draf.")
+                return redirect_ke_bulan(bulan)
+            versi = konteks["versi"]
+            if terakhir != (versi[0].versi if versi else 0):
+                messages.info(request, "Daftar versi bulan ini berubah. Tinjau versi terbaru sebelum membuat draf.")
                 return redirect_ke_bulan(bulan)
             if form.is_valid():
                 data = form.cleaned_data
-                sumber = data["sumber"]
+                sumber = data.get("sumber", "resmi")
                 v = buat_versi(bulan, data["detik"], tanpa=sumber == "kosong", ringkasan=data.get("ringkasan"),
                                histori_draf=int(sumber) if sumber.isdigit() else None,
                                versi_baru=terakhir > 0, aksi=aksi)
@@ -114,7 +120,6 @@ def buat(request):
         form.add_error(None, str(exc))
     except OperationalError as exc:
         return tangani_sibuk(request, exc, bulan)
-    konteks["form"] = form
     return render(request, "jadwal/bulanan.html", konteks)
 
 

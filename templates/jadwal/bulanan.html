@@ -18,15 +18,22 @@
   </section>
   <section class="bagian">
     <h2>Penyusunan draf</h2>
-    <p><strong>Histori {{ bulan_lalu|date:"F Y" }}</strong> ·
-      {% if sumber_resmi %}Versi {{ sumber_resmi.versi }} sudah disahkan dan menjadi acuan.
-      {% elif riwayat %}Belum ada jadwal disahkan. {% if mode_simulasi %}Pilih versi draf yang akan dipakai.{% else %}Catat pengesahan <a href="?bulan={{ bulan_lalu|date:'Y-m' }}">bulan sebelumnya</a> terlebih dahulu.{% endif %}
-      {% else %}Belum tersedia. Pilih ringkasan histori atau mulai tanpa histori.{% endif %}</p>
+    {% if sumber_resmi %}
+      <p><strong>Histori: {{ bulan_lalu|date:"F Y" }} · versi resmi {{ sumber_resmi.versi }}</strong></p>
+    {% elif riwayat %}
+      <p>Jadwal {{ bulan_lalu|date:"F Y" }} belum disahkan.
+        {% if siap %}Pilih draf untuk simulasi.{% else %}Catat pengesahan <a href="?bulan={{ bulan_lalu|date:'Y-m' }}">bulan sebelumnya</a> terlebih dahulu.{% endif %}</p>
+    {% else %}
+      <p>Belum ada jadwal {{ bulan_lalu|date:"F Y" }} di database ini. Jika mulai tanpa histori, rotasi dan kewajiban Kamis dari bulan tersebut belum dapat diperiksa.</p>
+    {% endif %}
     {% if riwayat and not sumber_resmi %}<ul>{% for v in riwayat %}
       <li><a href="{% url 'detail_jadwal' v.pk %}">v{{ v.versi }}</a> · {{ v.get_status_display }}</li>{% endfor %}</ul>{% endif %}
     {% if perms.penjadwalan.add_versijadwal and siap %}
     <form id="form-draf" class="formulir" method="post" enctype="multipart/form-data" action="{% url 'buat_jadwal' %}">
-      {% csrf_token %}{{ form.as_p }}
+      {% csrf_token %}{{ form.tindakan }}{{ form.non_field_errors }}
+      {% if form.sumber %}<div class="bidang">{{ form.sumber.as_field_group }}</div>{% endif %}
+      {% if form.berkas %}<div class="bidang" id="unggah-histori">{{ form.berkas.as_field_group }}</div>{% endif %}
+      <div class="bidang">{{ form.detik.as_field_group }}</div>
       <button class="tombol">{% if versi %}Buat versi draf baru{% else %}Buat Draf{% endif %}</button>
       <span id="proses-draf" role="status"></span>
     </form>

@@ -1,16 +1,18 @@
+import json
 from datetime import date, datetime
 from io import StringIO
 from unittest.mock import patch
 
 from django.contrib.auth import get_user_model
+from django.core.files.uploadedfile import SimpleUploadedFile
 from django.core.management import call_command
 from django.test import Client, TestCase, override_settings
 from django.urls import reverse
 
 from personel.ketersediaan import WIB
 from personel.models import Ketidakhadiran
-from penjadwalan.arsip import baca_versi, buat_versi
-from penjadwalan.models import HariLibur, Pengesahan, VersiJadwal
+from penjadwalan.arsip import baca_versi, buat_versi, histori_dari
+from penjadwalan.models import HariLibur, Pengesahan, RevisiPetugas, VersiJadwal
 from penjadwalan.solver import TidakAdaSolusi, WaktuHabis
 
 JAN = date(2027, 1, 1)
@@ -123,11 +125,19 @@ class JadwalWebTests(TestCase):
         self.assertEqual(self.feb.sebelumnya_id, self.jan.pk)
 
     def test_formulir_histori_dan_kamis_bawaan(self):
-        self.assertFalse(self.client.get(reverse("jadwal_bulanan"), {"bulan": "2027-02"}).context["siap"])
+        halaman = self.client.get(reverse("jadwal_bulanan"), {"bulan": "2027-02"})
+        self.assertContains(halaman, "Jadwal Januari 2027 belum disahkan")
+        self.assertNotContains(halaman, 'id="form-draf"')
         with override_settings(MODE_SIMULASI=True):
+            with patch("penjadwalan.arsip.susun", return_value=baca_versi(self.jan)[1]):
+                revisi = buat_versi(JAN, 10, tanpa=True, versi_baru=True)
+            RevisiPetugas.objects.create(versi=revisi, asal=self.jan, pencatat=self.admin)
             halaman = self.client.get(reverse("jadwal_bulanan"), {"bulan": "2027-02"})
             self.assertContains(halaman, "Mode simulasi")
             self.assertContains(halaman, "Gunakan draf v1 untuk simulasi")
+            self.assertNotContains(halaman, "Gunakan draf v2 untuk simulasi")
+            with self.assertRaisesRegex(ValueError, "tidak tersedia"):
+                buat_versi(FEB, 10, versi_baru=True, histori_draf=revisi.versi)
             kosong = self.client.post(reverse("buat_jadwal"), self.formulir("2027-02"))
             self.assertTrue(kosong.context["form"].errors.get("sumber"))
         HariLibur.objects.create(tanggal=FEB, nama="Libur fiktif")
@@ -142,6 +152,50 @@ class JadwalWebTests(TestCase):
                          ("pa", s.berlaku_pa_id), ("anggota", s.berlaku_anggota_id)]:
             self.assertEqual(kamis[label], self.feb.personel[str(i)])
         self.assertEqual(sum(b["aktual"] for b in hasil.context["beban"]), 56)
+
+    def test_impor_json_dari_formulir_bulan_awal(self):
+        kode = {int(i): p["nip_nrp"] for i, p in self.jan.personel.items()}
+        histori = histori_dari(self.jan)
+        berkas = json.dumps(histori.ringkasan(JAN, kode)).encode()
+        rencana = baca_versi(self.feb)[1]
+        self.feb.delete()
+        self.jan.delete()
+        data = {**self.formulir("2027-02"), "sumber": "ringkasan"}
+        url = reverse("buat_jadwal")
+        self.assertContains(self.client.post(url, data), "Pilih berkas JSON")
+        data["berkas"] = SimpleUploadedFile("januari.json", berkas, content_type="application/json")
+        with patch("penjadwalan.arsip.susun", return_value=rencana):
+            hasil = self.client.post(url, data, follow=True)
+        versi = hasil.context["v"]
+        self.assertEqual(versi.sumber_histori, "ringkasan")
+        self.assertIsNone(versi.sebelumnya_id)
+        self.assertEqual(baca_versi(versi)[0].histori, histori)
+
+    def test_formulir_histori_desember_untuk_januari(self):
+        daftar, buat = reverse("jadwal_bulanan"), reverse("buat_jadwal")
+        januari_lama = self.formulir("2027-01")
+        desember = self.formulir("2026-12")
+        awal = self.client.post(buat, desember)
+        self.assertTrue(awal.context["form"].errors.get("sumber"))
+        self.assertNotContains(awal, "Pilih berkas JSON")
+        awal = self.client.post(buat, {**desember, "sumber": "kosong"}, follow=True)
+        resmi = awal.context["v"]
+        self.assertEqual(resmi.sumber_histori, "kosong")
+        self.periksa(resmi)
+        self.sahkan(resmi)
+        jumlah = VersiJadwal.objects.filter(periode=JAN).count()
+        hasil = self.client.post(buat, {**januari_lama, "sumber": "kosong"}, follow=True)
+        self.assertContains(hasil, "Tinjau sumber terbaru")
+        self.assertContains(hasil, "Histori: Desember 2026 · versi resmi 1")
+        self.assertNotContains(hasil, 'name="sumber"')
+        self.assertNotContains(hasil, 'type="file"')
+        self.assertEqual(VersiJadwal.objects.filter(periode=JAN).count(), jumlah)
+        hasil = self.client.post(buat, self.formulir("2027-01"), follow=True)
+        baru = hasil.context["v"]
+        self.assertEqual(baru.sebelumnya_id, resmi.pk)
+        self.assertEqual(baca_versi(baru)[0].histori, histori_dari(resmi))
+        # Desember yang resmi tidak dapat menggantikan histori Februari untuk Maret.
+        self.assertContains(self.client.get(daftar, {"bulan": "2027-03"}), "Februari 2027 belum disahkan")
 
     def test_akses_post_csrf_dan_hasil_solver(self):
         data = {**self.formulir("2027-01"), "sumber": "kosong"}

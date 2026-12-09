@@ -68,7 +68,7 @@ def buat_versi(bulan, detik, *, tanpa=False, ringkasan=None, versi_baru=False, h
     if histori_draf is not None:
         if induk or not settings.MODE_SIMULASI:
             raise ValueError("Histori draf hanya dapat dipilih dalam simulasi jika bulan sebelumnya belum disahkan.")
-        induk = riwayat.filter(status="draf", versi=histori_draf).first()
+        induk = riwayat.filter(status="draf", revisi__isnull=True, versi=histori_draf).first()
         if not induk:
             raise ValueError("Versi draf histori yang dipilih tidak tersedia.")
     elif not induk and riwayat.exists():

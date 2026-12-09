@@ -1,7 +1,6 @@
 import json
 
 from django import forms
-from django.conf import settings
 
 
 class BulanForm(forms.Form):
@@ -21,19 +20,18 @@ class DrafForm(forms.Form):
     berkas = forms.FileField(label="Ringkasan histori (.json)", required=False)
     detik = forms.FloatField(label="Batas pencarian (detik)", min_value=0.001, initial=20)
 
-    def __init__(self, *args, riwayat, **kwargs):
+    def __init__(self, *args, resmi, bulan_awal, draf_simulasi, **kwargs):
         super().__init__(*args, **kwargs)
-        resmi = next((v for v in riwayat if v.status == "resmi"), None)
-        opsi = [("", "Pilih sumber histori")]
         if resmi:
-            opsi = [("resmi", f"Versi {resmi.versi} · Resmi aktif")]
-        elif riwayat:
-            if settings.MODE_SIMULASI:
-                opsi.extend((str(v.versi), f"Gunakan draf v{v.versi} untuk simulasi") for v in riwayat if v.status == "draf")
+            del self.fields["sumber"]
         else:
-            opsi.extend([("kosong", "Mulai tanpa histori"), ("ringkasan", "Impor ringkasan bulan sebelumnya")])
-        self.fields["sumber"].choices = opsi
-        if riwayat:
+            opsi = [("", "Pilih sumber histori")]
+            if bulan_awal:
+                opsi.extend([("kosong", "Mulai tanpa histori"), ("ringkasan", "Impor JSON dari instalasi lain (lanjutan)")])
+            else:
+                opsi.extend((str(v.versi), f"Gunakan draf v{v.versi} untuk simulasi") for v in draf_simulasi)
+            self.fields["sumber"].choices = opsi
+        if not bulan_awal:
             del self.fields["berkas"]
 
     def clean(self):
